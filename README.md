@@ -1,6 +1,6 @@
 # 知途突围 · 离线课堂答题游戏
 
-**[在线试玩](https://1jennybakery1.github.io/zhitu-tuwei-play/)　·　[下载最新版离线 HTML](https://github.com/1JennyBakery1/zhitu-tuwei/releases/latest/download/ZhituTuwei-Offline.html)　·　[下载与打开](#下载与打开)　·　[实机画面](#一套题库两种玩法)　·　[教师手册](docs/guide.md)　·　[题库模板 CSV](docs/templates/知途突围-题库模板.csv)　·　[双人按键](#双人按键)　·　[换电脑](#换电脑)**
+**[在线试玩](https://1jennybakery1.github.io/zhitu-tuwei/)　·　[下载最新版离线 HTML](https://github.com/1JennyBakery1/zhitu-tuwei/releases/latest/download/ZhituTuwei-Offline.html)　·　[下载与打开](#下载与打开)　·　[实机画面](#一套题库两种玩法)　·　[教师手册](docs/guide.md)　·　[题库模板 CSV](docs/templates/知途突围-题库模板.csv)　·　[双人按键](#双人按键)　·　[换电脑](#换电脑)**
 
 一台电脑、一块大屏，两位同学可以并肩跑酷，也可以驾驶战机闯关。两人独立答题，赛后可以一起看解析、重练错题，老师还能导出成绩。
 
