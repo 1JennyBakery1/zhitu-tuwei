@@ -1,0 +1,33 @@
+# 构建输出和本地依赖
+/dist/
+/outputs/
+node_modules/
+coverage/
+*.log
+
+# 仅供本地使用的设计稿和预览图
+/关卡节奏预览.jpg
+/关卡设计.md
+/角色动作预览.gif
+/跑酷与飞行尺寸对照.jpg
+/跑酷障碍预览.jpg
+/玩法说明预览.jpg
+/专属战机预览.jpg
+
+# 课堂包内有学生名单和成绩，浏览器重命名的副本也要忽略
+*-课堂包*.json
+*-课堂成绩*.csv
+/classroom-data/
+
+# 本地配置和凭据
+.env
+.env.*
+!.env.example
+.npmrc
+*.pem
+*.key
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+Desktop.ini

@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>知途突围 · 海岛跑酷与飞行突围</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="src/styles.css">
+</head>
+<body>
+<div id="home">
+  <canvas id="scene" aria-hidden="true"></canvas>
+  <div class="wash"></div>
+  <div id="keyart" data-act="pilots" aria-hidden="true"><div class="floor"></div><img src="assets/pilot.svg" alt="" draggable="false"><img class="partner" alt="" draggable="false" hidden></div>
+  <button class="changePilot" data-act="pilots"><i data-icon="swap"></i><b></b><span>换角色</span></button>
+  <div class="topbar">
+    <button class="profile" data-act="roster" title="选择或随机抽取同学"><span class="portrait"></span><b id="nick">小飞行员</b><i data-icon="down"></i></button>
+    <div class="group"><button class="iconbtn sound" title="音效" data-act="sound"></button><button class="iconbtn" title="设置" data-act="settings" data-icon="settings"></button><button class="iconbtn full" title="全屏" data-act="full" data-icon="full"></button></div>
+  </div>
+  <main id="hub">
+    <div id="logo" aria-label="知途突围">
+      <svg viewBox="0 0 600 192" aria-hidden="true">
+        <defs>
+          <linearGradient id="frost" x2="0" y2="1"><stop stop-color="white"/><stop offset=".48" stop-color="white"/><stop offset="1" stop-color="#a9ecff"/></linearGradient>
+          <linearGradient id="sun" x2="0" y2="1"><stop stop-color="#fff47d"/><stop offset=".53" stop-color="#ffda24"/><stop offset="1" stop-color="#ff9306"/></linearGradient>
+          <g id="word"><text x="0" y="132" textLength="250" lengthAdjust="spacingAndGlyphs">知途</text><text x="257" y="132" textLength="250" lengthAdjust="spacingAndGlyphs">突围</text></g>
+        </defs>
+        <g transform="translate(72,6) skewX(-12) rotate(-3 220 100)" stroke-linejoin="round" font-size="127" font-weight="1000" font-family="Microsoft YaHei, sans-serif">
+          <path fill="#0b2957" d="M-48 34L469 20 559 0 509 90 498 157 420 159 393 182 65 182 37 163 -24 163 8 110 -35 110 -26 92 42 87 35 70 -18 70Z"/>
+          <path fill="#0ce6ff" d="M-45 38H52L48 52H-29ZM-62 67H4L2 78H-56ZM-36 97H11L8 104H-28Z"/>
+          <path fill="#ffdc27" d="M495 38L555 12 506 70 509 48ZM503 84L541 62 502 111Z"/>
+          <use href="#word" stroke="#071b43" fill="#071b43" stroke-width="20" y="10"/>
+          <use href="#word" stroke="#0486bd" fill="#058bc8" stroke-width="11" y="8"/>
+          <use href="#word" stroke="#0a234a" fill="#0a234a" stroke-width="15"/>
+          <text y="132" textLength="250" lengthAdjust="spacingAndGlyphs" fill="url(#frost)" stroke="url(#frost)" stroke-width="3">知途</text>
+          <text x="257" y="132" textLength="250" lengthAdjust="spacingAndGlyphs" fill="url(#sun)" stroke="url(#sun)" stroke-width="3">突围</text>
+          <path fill="#00e5ff" d="M19 150H111L106 157H32ZM46 163H102L97 169H60ZM404 150H482L470 157H399ZM396 163H452L438 169H392Z"/>
+        </g>
+        <image href="assets/apple.webp" x="542" y="90.4" width="80" height="80" pointer-events="none"/>
+      </svg>
+    </div>
+    <div class="menu">
+      <div id="games" role="group" aria-label="选择玩法"><button data-game="run"><i data-icon="run"></i>海岛跑酷</button><button data-game="flight"><i data-icon="jet"></i>飞行突围</button></div>
+      <div class="route"><button data-act="prev" data-icon="prev" title="上一关"></button><button id="routeName" data-act="levels" title="选择关卡"></button><button id="lengthButton" data-act="length" title="设置题数和每题限时"><b></b><small></small></button><button data-act="next" data-icon="next" title="下一关"></button></div>
+      <div id="modes" role="group" aria-label="比赛模式"><button data-mode="0"><i data-icon="one"></i>单人</button><button data-mode="1"><i data-icon="two"></i>双人</button><button data-mode="2"><i data-icon="ghost"></i>影子</button></div>
+      <button class="launch" data-act="start"><i data-icon="bolt"></i><b>开始挑战</b><i data-icon="fast"></i></button>
+    </div>
+  </main>
+  <div class="foot">
+    <nav><button data-act="banks"><i data-icon="book"></i>题库管理</button><button data-act="roster"><i data-icon="dice"></i>随机抽人</button><button data-act="history"><i data-icon="trophy"></i>成绩记录</button><button data-act="help"><i data-icon="help"></i>玩法说明</button></nav>
+    <div class="keys" id="tips"></div>
+  </div>
+</div>
+<div id="race" hidden></div>
+<template id="track">
+  <section class="track">
+    <canvas></canvas>
+    <div class="hud"><div class="stats"><div class="who"></div><strong class="clock"></strong><div class="numbers"><i data-icon="gem"></i><b class="coins">0</b><i data-icon="check"></i><b class="correct"></b></div></div>
+    <div class="progress"><div class="distance"></div><div class="meter"><b></b></div><div class="mission"><span class="stars"></span><b></b></div></div>
+    <div class="group"><button class="iconbtn sound" title="音效" data-act="sound"></button><button class="iconbtn" title="暂停" data-act="pause" data-icon="pause"></button></div></div>
+    <div class="effect"></div>
+    <div class="controls">
+      <button class="steer" data-drive="-1" data-icon="left" title="向左换道"></button>
+      <button class="power" data-drive="0" title="使用能量加速"><span></span><i data-icon="bolt"></i><b></b></button>
+      <button class="steer" data-drive="1" data-icon="right" title="向右换道"></button>
+    </div>
+    <aside class="quiz" hidden></aside><div class="wait" hidden></div>
+  </section>
+</template>
+<dialog id="sheet" aria-labelledby="sheetTitle"><header><h2 id="sheetTitle"></h2><button class="close" data-act="close" data-icon="close" title="关闭"></button></header><div id="content"></div></dialog>
+<div id="toast" role="status" hidden></div>
+<input type="file" id="file" hidden accept=".csv,.tsv,.txt,.xlsx,.json">
+<script src="vendor/sheetjs.full.min.js"></script>
+<script src="src/banks.js"></script>
+<script src="src/courses.js"></script>
+<script src="src/extra-questions.js"></script>
+<script src="src/stages.js"></script>
+<script src="src/game-logic.js"></script>
+<script src="src/flight.js"></script>
+<script src="src/pilot.js"></script>
+<script src="src/obstacles.js"></script>
+<script src="src/iso-renderer.js"></script>
+<script src="src/audio.js"></script>
+<script src="src/flight-audio.js"></script>
+<script src="src/run-audio.js"></script>
+<script src="src/aircraft.js"></script>
+<script src="src/flight-renderer.js"></script>
+<script src="src/guide.js"></script>
+<script src="src/game.js"></script>
+</body></html>
