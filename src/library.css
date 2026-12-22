@@ -1,0 +1,118 @@
+/* 首页只展示当前题库和对局设置。 */
+#routeName .bookIcon{color:#73f6ff;flex:none;display:flex;font-size:1.18em}
+#routeName>.ico{color:#91eaff;width:1em}
+#routeName .routeDesc small{overflow:hidden;text-overflow:ellipsis}
+#content .resultNav button,.breakName{overflow-wrap:anywhere;max-width:100%}
+.playOptions,.bankMeta{display:flex;align-items:center;gap:.9em;flex-wrap:wrap}
+.playOptions label{display:flex;align-items:center;gap:.6em;flex:1 0 auto;max-width:100%;white-space:nowrap}
+.playOptions select{padding:.45em .5em;flex:1;min-width:0;font-size:.93em}
+.bankMeta label{flex:1 1 13em;min-width:0}
+.bankMeta label:first-child{flex-grow:2}
+.bankMeta select{width:100%;margin-top:.32em}
+#content .bankMeta small{font-weight:500}
+/* 题库来源与自定义分类互相独立。 */
+#sheet:has(.catalog) header{background:linear-gradient(105deg,#082756,#075d9b)}
+#content:has(.catalog){padding:0}
+.catalog{padding:1.12em 1.38em 1.1em;display:flex;flex-direction:column;gap:1em;max-height:calc(90dvh - 5.45em)}
+.bankBar,.sources,.filterRow,.bankFilters,.bankTools,.bankTools>div,.bankSummary,.cardActions,.categoryForm,.categoryRow,.categoryRow>div{display:flex;align-items:center;gap:.52em;flex-wrap:wrap}
+.bankBar,.bankTools,.filterRow,.bankSummary{justify-content:space-between}
+.sources{gap:.26em;background:#dfedf9;padding:.28em;border-radius:.96em}
+#content .sources button{font-size:1em;box-shadow:none;background:none;color:#456887;padding:.52em 1.05em;min-height:2.46em;border-radius:.72em}
+#content .sources button[aria-pressed=true]{color:white;background:linear-gradient(135deg,#146acb,#09549f);box-shadow:0 2px 3px #164b8b35}
+.findBank{display:flex;position:relative;align-items:center;width:clamp(13em,32%,22em);color:#5e7793}
+.findBank .ico{position:absolute;left:.72em;pointer-events:none;width:1.15em}
+.findBank input{padding-left:2.35em;margin:0;border-radius:1.6em;color:var(--ink);font-size:.94em}
+.findBank input::placeholder{color:#637f9c}
+.filterRow{flex-wrap:nowrap;align-items:flex-start;gap:.2em}
+.bankFilters{overflow-y:auto;max-height:6em;padding:.13em;gap:.45em}
+#content .bankFilters button,#content .linkBtn{min-height:2.3em;border-radius:2em;background:white;padding:.42em .96em;color:#355778;box-shadow:inset 0 0 0 1px #c7dded;overflow-wrap:anywhere;max-width:100%}
+#content .bankFilters button[aria-pressed=true]{color:#005e5c;background:#cef7ef;box-shadow:inset 0 0 0 1.5px #12ad9c}
+#content button.plusCategory{border:1px dashed #7fafd1;box-shadow:none;color:#106ca5;background:none}
+#content .linkBtn{padding:.45em .4em;background:none;box-shadow:none;color:#0865ac;flex:none}
+#content .linkBtn:hover,#content .cardActions button:hover{background:#dcefff}
+#bankResults{display:flex;flex:1 1 auto;flex-direction:column;min-height:6.5em}
+.bankSummary{margin-bottom:.6em;color:#35597e;font-size:.95em}
+.bankGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8em;overflow:auto;scrollbar-width:thin;padding:.18em .36em .38em .16em;margin-left:-.16em;scroll-padding:.5em}
+.bankGrid .empty{grid-column:1/-1}
+.bankCard{min-width:0;background:white;border-radius:1em;border:1.5px solid #c7deef;box-shadow:0 3px #d9eaf7;display:flex;flex-direction:column;justify-content:space-between}
+.bankCard:hover{border-color:#6fb1e3}
+.bankCard.chosen{background:#f3fffd;border-color:#05ada5;box-shadow:0 0 0 1px #05ada5,0 3px #b5e6e2}
+#content .pickBank{background:none;gap:.85em;flex:1;font-size:1.03em;text-align:left;padding:1em;width:100%;border-radius:.84em;color:#0b315d}
+.pickBank>i,.startCards i{color:#106acd;background:linear-gradient(140deg,#d4f6ff,#d3e8ff);width:2.85em;aspect-ratio:1;border-radius:.82em;flex:none}
+.pickBank .grow{line-height:1.55}
+.pickBank b{font-size:1.1em}
+#content .pickBank small{display:block;font-size:.835em;font-weight:550;line-height:1.5;margin-top:.25em}
+.pickBank>.ico{color:#5b8ab3;width:1.05em}
+.pickBank em{font-style:normal;font-size:.77em;color:#00645c;background:#c6f9ed;padding:.29em .52em;border-radius:.55em}
+.cardActions{border-top:1px solid #e1edf6;margin:0 1em;padding:.35em 0;gap:.36em}
+.cardActions .stars{color:#9ab6cd}.cardActions>div{margin-left:auto}
+#content .cardActions button{font-size:.86em;background:none;color:#1360a1;min-height:2.3em;padding:.48em .65em}
+#content .cardActions button.danger{color:#a3453f}
+#content .cardActions button.danger:hover{background:#ffebe7}
+.bankTools{padding-top:.88em;border-top:1px solid #cfe1ef}
+#content .formats{margin-top:-.6em;font-size:.81em}
+/* 首次使用 */
+.welcome{text-align:center;padding:.7em .38em 1.1em}
+.welcome h3{letter-spacing:.015em;font-size:1.68em;color:#103964}
+.welcome p{color:#557291;margin:.32em 0 1.55em}
+.startCards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1em}
+#content .startCards button{flex-direction:column;gap:.45em;background:linear-gradient(#fff,#fafdff);border:1px solid #b9d6ed;box-shadow:0 4px #d6e9f7;color:#103964;border-radius:1.2em;padding:1.6em .6em 1.37em;font-size:1em}
+#content .startCards button:hover{filter:none;border-color:#26a8d6;transform:translateY(-2px)}
+.startCards i{margin-bottom:.5em;font-size:1.52em;border-radius:.96em;box-shadow:inset 0 1px 2px #ffffffb0}
+.startCards button:nth-child(2) i{color:#008373;background:linear-gradient(140deg,#ccfaef,#b5f3ea)}
+.startCards button:nth-child(3) i{color:#724acf;background:linear-gradient(140deg,#eeeaff,#e0d8ff)}
+.startCards b{font-size:1.22em}
+#content .startCards small{font-weight:500;line-height:1.4}
+.categoryForm input{flex:1 1 9em}
+.categoryRow .grow{flex-basis:8em}
+.categoryRow small{display:block}
+#content .categoryRow button{padding:.55em .85em}
+#content .categoryRow button:disabled{opacity:.35}
+@media(max-width:760px){
+  .bankGrid{grid-template-columns:minmax(0,1fr)}
+  .catalog{padding:.84em;gap:.72em}
+  .bankBar,.bankTools{gap:.78em}
+  .findBank{width:100%}
+  .sources{width:100%;flex-wrap:nowrap;gap:.15em}
+  #content .sources button{flex:1;padding:.5em .15em;font-size:.92em}
+  #content .bankFilters button,#content .linkBtn{font-size:.83em}
+  .welcome{padding:.4em 0 .5em}
+  .welcome h3{font-size:1.4em}.welcome p{font-size:.9em;margin-bottom:1.1em}
+  .startCards{grid-template-columns:1fr;gap:.73em}
+  #content .startCards button{display:grid;grid-template-columns:auto 1fr;gap:.18em .95em;text-align:left;padding:.85em 1.1em;border-radius:1em;box-shadow:0 2px #d6e9f7}
+  .startCards i{grid-row:1/3;font-size:1.12em;margin:0}.startCards b{font-size:1.08em}
+  #content .bankTools button{min-height:2.6em;font-size:.86em;padding:.47em .58em}
+  .bankTools,.bankTools>div{gap:.32em}
+  .bankSummary{font-size:.88em}
+  #content .pickBank{font-size:.97em;padding:.85em .76em}
+  .bankMeta{gap:.5em}.bankMeta label{flex-basis:11em}
+}
+@media(max-width:430px),(max-height:570px) and (orientation:landscape){
+  #routeName{gap:.35em}#routeName .bookIcon{display:none}
+  #content .playOptions{gap:.44em}.playOptions label{font-size:.92em}
+}
+@media(max-height:670px){
+  .catalog{max-height:none;gap:.7em}.bankGrid{max-height:47dvh}
+  #content .bankTools{padding-top:.6em}
+}
+@media(max-height:554px) and (orientation:landscape){
+  .playOptions{grid-column:1/-1;grid-row:7;font-size:.87em}
+  .welcome{padding:0}.welcome p{margin:0 0 .8em}
+  .startCards{grid-template-columns:repeat(3,minmax(0,1fr))}
+  #content .startCards button{display:flex;padding:.75em .36em;font-size:.88em}
+  .startCards i{font-size:.91em}
+}
+@media(max-height:770px) and (min-height:555px){
+  #content:has(.planTitle)>*+*{margin-top:.61em}
+  #content:has(.planTitle){font-size:.95em;max-height:calc(95dvh - 5em);padding:1em}
+  #content .planChoices button{padding:.32em .08em}
+  .routePreview{font-size:.91em;padding:.8em}
+}
+.editor .fieldgrid label>span{font-weight:800;color:#53799b;font-size:.92em}
+.editor .fieldgrid input:checked+span{color:#008777}
+.editor .fieldgrid textarea{flex:1}
+@media(max-width:480px){.editor .fieldgrid{grid-template-columns:1fr}}
+@media(min-width:761px) and (max-height:800px){
+  #content .pickBank{padding:.78em .92em}
+  .cardActions{padding:.25em 0}
+}

@@ -120,7 +120,7 @@ test('开场需要主动操作，母舰按课程强度变化，半血仅变形�
     for(const pack of packs){
       const played=simulate(pack,{air,seconds:0,fps:20});
       assert.equal(played.stars,3,pack.id);assert.equal(played.grade,'S',pack.id);assert.equal(played.sections.length,3);
-      assert.ok(played.duration>=90&&played.duration<=120);assert.ok(Math.abs(played.duration-played.estimate)<10);
+      assert.ok(air?played.duration>=85&&played.duration<=100:played.duration>=75&&played.duration<=86);assert.ok(Math.abs(played.duration-played.estimate)<10);
       if(air){assert.equal(played.core,1);assert.equal(played.defeated,true);assert.ok(played.battle>4);assert.ok(played.battle<22)}
       else{assert.equal(played.hits,0);assert.ok(played.length>900)}
     }
@@ -133,7 +133,7 @@ test('同一关的四档题量对应不同的对局时长，快答、原速和�
   for(const air of [false,true])for(const pace of air?[1.25]:[1,1.25,1.45]){
     const games=[4,8,12,0].map(goal=>simulate(packs[7],{goal,air,pace,delay:1,fps:30}));
     assert.deepEqual(games.map(v=>v.goal),[4,8,12,16]);
-    assert.ok(games.every((v,i)=>!i||v.action>games[i-1].action+20));
+    assert.ok(games.every((v,i)=>!i||v.action>games[i-1].action+(air?20:14)));
     assert.ok(games.every(v=>v.stars===3));
   }
 });

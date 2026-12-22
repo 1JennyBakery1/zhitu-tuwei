@@ -150,20 +150,36 @@
     // 同时或时间未知时维持原顺序，本机记录优先。
     return rows.sort((a,b)=>a.time===b.time?0:b.time-a.time).slice(0,30).map(row=>row.entry);
   }
+  // 分类按名称合并，保留用户的顺序和空分类。旧版「自定义」只表示来源。
+  function categories(names,items){
+    return [...new Set([...names,...items.map(b=>b.category)].filter(n=>typeof n==='string').map(str).filter(Boolean))];
+  }
+  function changeCategory(names,items,index,value){
+    const name=str(value),next=names.slice(),old=names[index];
+    if(index!==-1&&!old)throw Error('没有找到该分类');
+    if(value!==null&&!name)throw Error('请填写分类名称');
+    if(name!==old&&names.includes(name))throw Error('这个分类已经存在');
+    if(index===-1)next.push(name);
+    else if(name)next[index]=name;
+    else next.splice(index,1);
+    const updated=old?items.map(b=>b.category===old?{...b,category:name}:b):items;
+    return {names:next,items:updated};
+  }
   function classroom(v){
     if(v.version!=null&&v.version!==1)throw Error('不支持此课堂包版本，请使用版本 1。');
     if(!Array.isArray(v.banks)||!Array.isArray(v.roster)||!Array.isArray(v.draw??[])||!Array.isArray(v.history??[]))throw Error('课堂包格式有误，请检查题库、名单、抽取进度和成绩。');
+    if(!Array.isArray(v.categories??[])||!(v.categories??[]).every(n=>typeof n==='string'))throw Error('课堂包分类格式有误');
     const stamp=Date.now();
     const items=v.banks.map((b,i)=>{
       const title=str(b?.title);if(!title)throw Error(`课堂包第 ${i+1} 个题库缺少名称`);
       let questions;
       try{questions=normalize(b.questions)}catch(e){throw Error(`《${title}》${e.message}`)}
-      return {id:'set'+stamp+'-'+i,title,subject:'自定义',difficulty:'课堂',theme:[0,1,2].includes(b.theme)?b.theme:0,questions};
+      return {id:'set'+stamp+'-'+i,title,category:typeof b.category==='string'?str(b.category):'',theme:[0,1,2].includes(b.theme)?b.theme:0,questions};
     });
     const names=[...new Set(v.roster.map(str).filter(Boolean))];
     const draw=[...new Set((v.draw??[]).map(str).filter(n=>names.includes(n)))];
     const history=mergeHistory(v.history??[]);
-    return {items,names,draw,history};
+    return {items,names,draw,history,categories:categories(v.categories??[],items)};
   }
-  return {parse,rows,normalize,csv,json,fromJSON,classroom,mergeHistory};
+  return {parse,rows,normalize,csv,json,fromJSON,classroom,mergeHistory,categories,changeCategory};
 });

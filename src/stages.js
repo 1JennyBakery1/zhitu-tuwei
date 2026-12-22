@@ -5,7 +5,11 @@
   else root.Stages=api;
 })(globalThis,function(extra){
 'use strict';
-const durations=[12,20,30,0],subjects=['数学','语文','英语','科学'];
+const durations=[12,20,30,0];
+// 跑道和障碍共用米制坐标。预览、预警和比赛使用同一组速度。
+const runSpeed=(pace,rush=0)=>pace*(13.6+5.6*rush);
+// 以下顺序仅用于还原旧版示例的题目排列和记录，不限制用户题库。
+const subjects=[];
 const order=[
   ['air0','math1','math2','math3','math4','math5','math6','math7'],
   ['cn1','cn2','cn3','cn4','cn5','cn6','air1','cn7'],
@@ -20,6 +24,7 @@ const focus=[
 function feature(plan,flight=false){return plan.retry?'错题重练':plan.n<3?'专项练习':focus[plan.stage-1][flight?1:0]}
 function organize(packs){
   const map=new Map(packs.map(p=>[p.id,p]));
+  subjects.splice(0,subjects.length,...order.map(ids=>map.get(ids[0])?.subject));
   return order.flatMap((ids,j)=>ids.map((id,i)=>{
     const p=map.get(id);
     if(!p||p.subject!==subjects[j])throw Error('航线资料不完整 '+id);
@@ -32,10 +37,13 @@ function count(pack,goal=8){
   if(!max)throw Error('题库为空');
   return pack.plan||pack.retry||goal===0?max:Math.min(max,Number.isSafeInteger(goal)&&goal>0?goal:8);
 }
+const validStage=n=>Number.isInteger(n)&&n>=1&&n<=focus.length;
+const legacyStage=pack=>pack.builtin?pack.stage||1:4;
+const difficulty=n=>n<=3?'轻松':n<=6?'标准':'挑战';
 function describe(pack,options={}){
   if(pack.plan)return pack.plan;
   const n=count(pack,options.goal),available=pack.questions.length;
-  const stage=pack.builtin?pack.stage||1:4,tier=stage<=3?0:stage<=6?1:2;
+  const stage=validStage(options.stage)?options.stage:legacyStage(pack),tier=stage<=3?0:stage<=6?1:2;
   const seconds=durations.includes(options.seconds)?options.seconds:12;
   const offset=pack.retry||n===available||!Number.isSafeInteger(options.offset)?0:Math.max(0,options.offset)%available;
   return {n,stage,tier,available,seconds,offset,seed:pack.builtin?pack.seed||0:pack.theme||0,retry:!!pack.retry};
@@ -45,7 +53,9 @@ function prepare(pack,options={}){
   const plan=describe(pack,options),{n,available,offset}=plan;
   // 两份等长题单优先互斥。题量不足时取最小重叠区，同一人不重复取行。
   const deal=shift=>Array.from({length:n},(_,i)=>pack.questions[(offset+shift+i)%available]);
-  return {...pack,plan,questions:deal(0),otherQuestions:deal(Math.max(1,Math.floor(available/2)))};
+  // 换配色不改变路线种子和题目顺序。
+  const theme=[0,1,2].includes(options.scene)?options.scene:pack.theme;
+  return {...pack,theme,plan,questions:deal(0),otherQuestions:deal(Math.max(1,Math.floor(available/2)))};
 }
 function nextOffset(plan){
   // 新一组先用没有做过的题。题数超过半库时，只回用填满一局所需的最少题目。
@@ -76,7 +86,7 @@ function route(plan,flight=false){
     if(retry)gap=flight?4:62;
     else if(flight){
       const delta=[0,.8,-.4,.4,-.6,.2][(i+seed)%6];
-      gap=+(7.1+delta+.4*section+(stage-1)*.125+(n<=4?1.1:0)).toFixed(1);
+      gap=+((7.1+delta+.4*section+(stage-1)*.125+(n<=4?1.1:0))*.74).toFixed(1);
     }else{
       const delta=[-4,6,-2,9,-5,2,0,5][(i*3+seed)%8];
       gap=98+delta+section*6+(stage-1)*2+(n<=4?10:0);
@@ -100,7 +110,7 @@ function estimate(plan,flight=false,pace=1.25,tempo=1){
   const layout=route(plan,flight),n=plan.n;
   // 对局时长按每题思考约 3 秒、答对约四分之三估算，使用真实时间，不计罚秒。
   const quiz=n*(3+1.53*([.72,1,1.4][tempo]||1));
-  const action=flight?layout.finishZ+13+plan.tier:layout.finishZ/(10.5*pace);
+  const action=flight?layout.finishZ+10+.5*plan.tier:layout.finishZ/runSpeed(pace,.55);
   return {duration:Math.round((action+quiz)/5)*5,finishZ:layout.finishZ};
 }
 function initialize(level){
@@ -124,5 +134,5 @@ function summary(s){
   const stars=s.missions.filter(m=>m.won).length;
   return {stars,possible:s.missions.length,actualMs:Math.round(s.elapsedMs+(s.outroMs||0)),seconds:s.level.plan.seconds,goal:s.level.plan.n,offset:s.level.plan.offset};
 }
-return {durations,subjects,feature,organize,goalName,count,describe,prepare,nextOffset,route,course,estimate,initialize,credit,answerCredit,advance,summary};
+return {durations,runSpeed,subjects,feature,validStage,legacyStage,difficulty,organize,goalName,count,marks,describe,prepare,nextOffset,route,course,estimate,initialize,credit,answerCredit,advance,summary};
 });

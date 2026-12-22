@@ -1,0 +1,32 @@
+/* 三玩法共用首页和说明栏，海底只补充与声呐有关的状态。 */
+#games button{min-width:0;gap:.29em;letter-spacing:0}
+#content .guideModes button{min-width:7.6em}
+#content .guideModes [data-guide-mode="2"][aria-pressed=true]{background:linear-gradient(#b5ffec,#48e5bb);color:#034655;box-shadow:inset 0 -3px 0 #11ae9a,inset 0 2px 0 #fff}
+#guidePage .guideGallery img{display:block;width:100%;height:5em;object-fit:contain}
+.diving .wash{background:linear-gradient(90deg,#00214f70,transparent 56%),linear-gradient(0deg,#021637c4,transparent 21%)}
+.submerged .controls{pointer-events:none}
+.submerged .controls button{pointer-events:auto}
+.submerged .numbers i:last-of-type{margin-left:.35em;color:#95ecff}
+.submerged .controls .power i svg{stroke-width:2.75}
+#race .track.submerged .effect{top:calc(var(--after-hud,0px) + .46em);font-size:.96em}
+#race .track.submerged.whales .effect{border-color:#ffed8b;color:#fff8b6;font-size:1.16em;padding:.42em 1.3em}
+.track.submerged .quizhead span{background:#cbf9ee;color:#035961}
+@media(max-width:850px){#content .guideModes button{min-width:0;padding-inline:.58em}}
+@media(max-width:670px){
+  #sheet:has(.gameGuide) #sheetTitle{visibility:hidden}
+  #content .guideModes{left:.7em;translate:0 0}
+}
+@media(max-aspect-ratio:4/5){
+  .diving .wash{background:linear-gradient(#00254d59,transparent 34%,#0519479c 76%,#041738ab)}
+  .submerged .numbers{font-size:.82em;gap:.17em}
+  .submerged .numbers i:nth-of-type(n+2){margin-left:.14em}
+  .submerged .controls .power{width:10em}
+}
+@media(max-width:380px),(max-height:460px) and (orientation:landscape){
+  #games button{font-size:.92em;gap:.18em}
+  #games button .ico{width:1.08em}
+  .submerged .numbers{font-size:.75em;gap:.1em}
+}
+@media(max-height:530px) and (orientation:landscape),(max-aspect-ratio:4/5) and (max-height:980px){
+  #race.duel .track.submerged .effect{font-size:.82em;padding:.24em .69em}
+}

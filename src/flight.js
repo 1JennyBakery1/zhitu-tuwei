@@ -7,6 +7,8 @@
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const carriers=['铁甲蝠鲼','赤潮蜂后','寒星要塞'];
 const {Stages}=Run;
+// 航道纵深为 1。发射间隔与弹速分开，火力强化只改变发射间隔。
+const shotSpeed=3.85,gunInterval=.125,wingInterval=.24;
 const limit=20, slots=[[-.205,-.048],[.205,-.048],[-.372,-.079],[.372,-.079]];
 function start(pack,tempo=1,player=0){
   const level=Stages.course(pack,player,true),{stage,tier,n,retry}=level.plan;
@@ -15,9 +17,9 @@ function start(pack,tempo=1,player=0){
   const bossHp=retry?1050:armor+tier*185+(stage-1)*23;
   return {...Run.round(level,tempo),flight:true,zone:pack.theme,bossHp,
     trail:[[0,0,0]],nextSample:100,
-    t:0,x:0,goal:0,tilt:0,wave:0,waveAt:0,fire:0,wfire:0,energy:24,wing:0,twin:false,
+    t:0,x:0,goal:0,tilt:0,wave:0,waveAt:0,fire:0,wfire:0,muzzle:0,energy:24,wing:0,twin:false,
     over:0,safe:1,flash:0,pulseFlash:0,kills:0,peak:0,hazards:[],foes:[],shots:[],bursts:[],impacts:[],
-    dangerAt:3.2,boss:null,defeated:false,remaining:limit,exit:0};
+    dangerAt:2.05,boss:null,defeated:false,remaining:limit,exit:0};
 }
 // 只用战场推进时间回放，答题、反馈和暂停都不移动影子，也不把罚时变成瞬移。
 function record(s,force=false){
@@ -57,26 +59,29 @@ function spawn(s){
     const f=i/(n-1)-.5,tank=section>0&&pattern===2&&(i===2||section===2&&tier===2&&i===0);
     const fast=section>0&&pattern===3||section===2&&stage>=5&&(i===0||i===n-1)&&!tank;
     const x=f*1.58*mirror,max=tank?58+9*tier:fast?13:16+2*tier;
-    const speed=(fast?.315:tank?.185:.228)+.008*tier+.008*section;
+    const speed=((fast?.315:tank?.185:.228)+.008*tier+.008*section)*1.48;
     s.foes.push({x,home:x,z:1.03+[Math.abs(f)*.45,.5*f+.25,.16*(i%2),.25-f*.5][pattern],
       kind:tank?'tank':fast?'dart':'fly',hp:max,max,seed:s.wave*1.7+i*.83,flash:0,speed});
   }
-  s.wave++;s.waveAt=s.t+2.69-.17*section-.095*(stage-1);
+  s.wave++;
+  // 前一队还在靠近时侧翼跟进，重装编队后多留一点调整时间。
+  s.waveAt=s.t+1.93-.13*section-.061*(stage-1)+(pattern===2?.16:pattern===3?-.08:0);
 }
 function warn(s){
   const b=s.boss,{tier,seed,stage}=s.level.plan;
   const kinds=s.section===0?1:s.section===1?Math.min(3,stage):Math.min(4,stage+1);
   const pattern=b?(b.attacks+++(b.open?1:0))%4:(s.wave+seed)%kinds;
-  const t=b?(b.open?1.38:1.65):1.93-.08*s.section-.06*tier;
+  const t=b?(b.open?1.15:1.35):1.53-.07*s.section-.055*tier;
   function add(x,r){s.hazards.push({x,r,t,life:t})}
   if(pattern===1){add(-.72,.38);add(.72,.38)}
   else if(pattern===2)add(0,b?.5:.41);
   else if(pattern===3)add(s.x<0?-.47:.47,b?.58:.5);
   else add(clamp(s.x,-.66,.66),b?.39:.31);
-  s.dangerAt=s.t+(b?(b.open?2.55:3.3):5.3-.45*s.section-.085*(stage-1));s.events.push('warn');
+  s.dangerAt=s.t+(b?(b.open?2.15:2.8):3.8-.29*s.section-.057*(stage-1));s.events.push('warn');
 }
-function damage(s){
+function damage(s,x){
   if(s.safe>0)return;
+  s.hitSide=Math.sign(s.x-x)||(s.x>0?-1:1);
   s.hits++;s.penalty+=1800;s.safe=1.05;s.flash=.32;s.events.push('hit');
 }
 function burst(s,e,big=false){s.bursts.push({x:e.x,z:e.z,age:0,big})}
@@ -127,26 +132,31 @@ function aim(s,q){
 }
 function fire(s,dt){
   function add(x,z,wing){s.shots.push({x,z,dx:0,wing,tail:[],hot:s.over>0})}
+  s.muzzle=Math.max(0,s.muzzle-dt/.075);
   if((s.fire-=dt)<=0){
-    s.events.push('shot');s.fire+=.155/(s.over?1.55:1);
+    s.events.push('shot');s.fire+=gunInterval/(s.over?1.55:1);s.muzzle=1;
     if(s.twin){add(s.x-.055,.035,false);add(s.x+.055,.035,false)}else add(s.x,.035,false);
   }
   if((s.wfire-=dt)<=0){
-    s.wfire+=.30/(s.over?1.55:1);
+    s.wfire+=wingInterval/(s.over?1.55:1);
     for(let i=0;i<s.wing;i++)add(s.x+slots[i][0],slots[i][1],true);
   }
   for(const q of s.shots){
     if(!q.target||q.target.hp<=0||q.target.z<q.z-.04)q.target=aim(s,q);
-    const e=q.target,step=dt*2.15;
-    if(e)q.dx=clamp((e.x-q.x)/Math.max(step,e.z-q.z),-1.42,1.42);
-    // 记录最近一小段真实飞行轨迹，转弯时尾焰也沿原路径消散。
-    if(!q.tail.length||q.z-q.tail[0].z>=.024)q.tail.unshift({x:q.x,z:q.z});
-    while(q.tail.length>1&&q.z-q.tail.at(-1).z>.18)q.tail.pop();
-    q.x+=q.dx*step;q.z+=step;
-    if(!e||q.z<e.z-.025||Math.abs(q.x-e.x)>(e===s.boss?.32:.12))continue;
+    const e=q.target,step=dt*shotSpeed;
+    if(e)q.dx=clamp((e.x-q.x)/Math.max(.001,e.z-q.z),-1.42,1.42);
+    // 按真实弹道补齐长帧的尾迹。判定使用掠过目标平面的交点，避免高速炮弹穿透。
+    const end=q.z+step;
+    for(let z=q.tail.length?q.tail[0].z+.034:q.z;z<end;z+=.034){
+      q.tail.unshift({x:q.x+(z-q.z)*q.dx,z});
+    }
+    while(q.tail.length&&end-q.tail.at(-1).z>.24)q.tail.pop();
+    const crossX=q.x+q.dx*clamp(e?e.z-q.z:step,0,step);
+    q.x+=q.dx*step;q.z=end;
+    if(!e||end<e.z-.025||Math.abs(crossX-e.x)>(e===s.boss?.32:.12))continue;
     q.dead=true;
     const weak=e===s.boss&&Math.abs(s.x-e.x)<(e.open?.29:.23);
-    s.impacts.push({x:(q.x+e.x)*.5,z:e.z,age:0,weak,wing:q.wing});
+    s.impacts.push({x:(crossX+e.x)*.5,z:e.z,age:0,weak,wing:q.wing});
     if(!q.wing)s.events.push('strike');
     hit(s,e,(q.wing?5:10)*(weak?(e.open?2.15:1.8):1));
     if(s.exit)return;
@@ -166,43 +176,45 @@ function tick(s,delta,dir=0){
   if(s.exit){s.outroMs=(s.outroMs||0)+dt*1000;s.exit-=dt;if(s.exit<=0)Run.finish(s,false);return}
   s.elapsedMs+=dt*1000;s.t+=dt;
   for(const k of ['safe','flash','over','pulseFlash'])s[k]=Math.max(0,s[k]-dt);
-  if(dir)steer(s,s.goal+dir*dt*2.35);
-  const vx=clamp((s.goal-s.x)*16,-4.25,4.25);
-  s.x+=vx*dt;s.tilt+=(vx/4.25-s.tilt)*(1-Math.exp(-dt*10));
-  charge(s,dt*1.65);
+  if(dir)steer(s,s.goal+dir*dt*3.4);
+  const previousX=s.x,move=clamp((s.goal-s.x)*(1-Math.exp(-dt*29)),-6.2*dt,6.2*dt);
+  s.x+=move;s.tilt+=(move/Math.max(.00001,dt*6.2)-s.tilt)*(1-Math.exp(-dt*15));
+  charge(s,dt*2.15);
   const next=s.level.gates[s.gate];
   if(next&&s.t+1e-7>=next.z){s.goal=s.x;s.tilt=0;record(s,true);Run.enterQuiz(s);return}
   record(s);
-  if(next&&s.t>=s.waveAt&&next.z-s.t>.85)spawn(s);
-  const bossTime=s.t-s.level.finishZ-1.8;
+  if(next&&s.t>=s.waveAt&&next.z-s.t>.62)spawn(s);
+  const bossTime=s.t-s.level.finishZ-1.18;
   if(!s.boss&&bossTime>=0){
     const max=s.bossHp;
     s.boss={x:0,z:1.12,kind:'boss',open:false,hp:max,max,flash:0,attacks:0,name:carriers[s.zone]};
-    s.shots=[];s.foes=[];s.hazards=[];s.dangerAt=s.t+2.35;s.events.push('boss');
+    s.shots=[];s.foes=[];s.hazards=[];s.dangerAt=s.t+1.85;s.events.push('boss');
   }
   const b=s.boss;
   if(b){
-    b.z=Math.max(.57,b.z-dt*.39);
+    b.z=Math.max(.57,b.z-dt*.52);
     if(s.arrivalPulse&&b.z<=.85){s.arrivalPulse=false;pulse(s,true)}
-    b.angle=(b.angle||0)+dt*(.8+s.zone*.045+s.level.plan.tier*.09+(b.open?.32:0));
+    b.angle=(b.angle||0)+dt*(1.02+s.zone*.055+s.level.plan.tier*.1+(b.open?.36:0));
     b.x=Math.sin(b.angle)*.52;
-    b.flash=Math.max(0,b.flash-dt);s.remaining=Math.max(0,limit-Math.max(0,bossTime-1.4));
+    b.flash=Math.max(0,b.flash-dt);s.remaining=Math.max(0,limit-Math.max(0,bossTime-1.06));
     if(!s.remaining){endBattle(s,false);return}
   }
   // 预警在答题前留出完整的躲避窗口。两侧同时预警只判定一次。
-  if(s.t>=s.dangerAt&&(b||next&&next.z-s.t>2.25))warn(s);
-  let strike=false,inside=false;
+  if(s.t>=s.dangerAt&&(b||next&&next.z-s.t>1.8))warn(s);
+  let strike=false,contact=null;
   for(const h of s.hazards){
     h.t-=dt;
-    if(!h.done&&h.t<=0){h.done=true;strike=true;inside ||= Math.abs(s.x-h.x)<=h.r}
+    if(!h.done&&h.t<=0){h.done=true;strike=true;if(Math.abs(s.x-h.x)<=h.r)contact=h}
   }
-  if(strike){if(inside)damage(s);else{charge(s,8);Stages.credit(s,'dodge')}}
+  if(strike){if(contact)damage(s,contact.x);else{charge(s,8);Stages.credit(s,'dodge')}}
   s.hazards=s.hazards.filter(h=>h.t>-.24);
   for(const e of s.foes){
+    const dx=previousX-e.x;
     e.z-=e.speed*dt;e.flash=Math.max(0,e.flash-dt);
-    e.x=e.home+Math.sin(e.seed+s.t*2)*(e.kind==='dart'?.16:.078);
-    if(Math.abs(e.z)<.04&&Math.abs(s.x-e.x)<(e.kind==='tank'?.19:.12)){
-      damage(s);e.hp=0;burst(s,e);
+    e.x=e.home+Math.sin(e.seed+s.t*2.65)*(e.kind==='dart'?.16:.078);
+    const gap=s.x-e.x;
+    if(Math.abs(e.z)<.04&&(Math.abs(gap)<(e.kind==='tank'?.19:.12)||dx*gap<0)){
+      damage(s,e.x);e.hp=0;burst(s,e);
     }
   }
   fire(s,dt);s.foes=s.foes.filter(e=>e.z>-.14&&e.hp>0);

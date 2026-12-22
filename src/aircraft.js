@@ -1,136 +1,178 @@
-/* 机体在 120 × 120 的本地坐标内绘制。装甲、舱盖和蒙皮缓存，喷流、风扇与航灯逐帧绘制。 */
+/* 战机。机身长约 110，翼展 150。机背、浮游翼、推进焰和僚机分别渲染。 */
 (function(){
 'use strict';
 const models=[
-  {name:'烈焰隼',weapon:'彗星炮',paint:'#ff6034',aura:'#ff5020',core:'#ffea63',jet:'#36dfff',engines:[[-15,26,5.7],[15,26,5.7]],tips:[52,17],nose:-52},
-  {name:'月光梭',weapon:'星晶弹',paint:'#ae76fc',aura:'#ca54ff',core:'#ffbafa',jet:'#ec73ff',engines:[[0,31,7.6],[-28,17,2.6],[28,17,2.6]],tips:[46,10],nose:-37},
-  {name:'雷鸣号',weapon:'等离子炮',paint:'#ffb419',aura:'#008bff',core:'#5afaff',jet:'#3dfbff',engines:[[-10,29,4.8],[10,29,4.8]],tips:[53,-1],nose:-36},
-  {name:'苍龙翼',weapon:'闪电炮',paint:'#1addb6',aura:'#00e7ae',core:'#c3ff47',jet:'#65ffb6',engines:[[0,36,5],[-19,23,3.2],[19,23,3.2]],tips:[54,-9],nose:-51}
+  {name:'烈焰隼',weapon:'彗星炮',paint:'#ff6034',aura:'#ff5020',core:'#ffea63',jet:'#36eaff',engines:[[-17,29,6],[17,29,6]],tips:[68,12],nose:-55},
+  {name:'月光梭',weapon:'星晶弹',paint:'#ae76fc',aura:'#ca54ff',core:'#ffbafa',jet:'#fc69ff',engines:[[0,32,8],[-33,19,3],[33,19,3]],tips:[62,-31],nose:-44},
+  {name:'雷鸣号',weapon:'等离子炮',paint:'#ffb419',aura:'#008bff',core:'#5afaff',jet:'#3dfbff',engines:[[-12,33,6],[12,33,6]],tips:[67,-1],nose:-42},
+  {name:'苍龙翼',weapon:'闪电炮',paint:'#1addb6',aura:'#00e7ae',core:'#c3ff47',jet:'#65ffb6',engines:[[0,35,6],[-21,22,3.6],[21,22,3.6]],tips:[69,-24],nose:-55},
+  {name:'霜刃翼',weapon:'冰棱炮',paint:'#587aff',aura:'#2b79ff',core:'#abffff',jet:'#55e3ff',engines:[[-21,31,5],[21,31,5],[0,36,4]],tips:[63,-9],nose:-58},
+  {name:'赤羽凰',weapon:'焰羽弹',paint:'#fc325c',aura:'#ff2151',core:'#ffec78',jet:'#ffb416',engines:[[0,33,7],[-35,19,4],[35,19,4]],tips:[72,-12],nose:-48}
 ];
-const ink='#071832',white='#fcfffc',steel='#51739c',tau=Math.PI*2,cache=new Map();
-function build(i,res){
-  const image=document.createElement('canvas');image.width=image.height=res;
-  const c=image.getContext('2d');c.translate(res/2,res/2);c.scale(res/120,res/120);c.lineJoin='round';c.lineCap='round';
-  function grad(x,y,X,Y,...cols){const g=c.createLinearGradient(x,y,X,Y);cols.forEach((s,j)=>g.addColorStop(j/(cols.length-1),s));return g}
-  function panel(col,data,line=0,edge=ink){const p=new Path2D(data);if(col){c.fillStyle=col;c.fill(p)}if(line){c.strokeStyle=edge;c.lineWidth=line;c.stroke(p)}}
-  function mark(col,data,width=1){panel(null,data,width,col)}
-  function ellipse(col,x,y,rx,ry=rx,edge=ink,w=0){c.beginPath();c.ellipse(x,y,rx,ry,0,0,tau);c.fillStyle=col;c.fill();if(w){c.strokeStyle=edge;c.lineWidth=w;c.stroke()}}
-  function pair(f){c.save();f();c.scale(-1,1);f();c.restore()}
-  function vents(x,y,n,tilt=0){c.save();c.translate(x,y);c.rotate(tilt);for(let j=0;j<n;j++){mark(ink,'M-3 0 H3',1.55);mark('#bdf9ff','M-3 .9 H3',.4);c.translate(0,2.6)}c.restore()}
-  function nozzle(x,y,r,color){c.save();c.translate(x,y);c.scale(r/6,r/6);
-    panel(grad(-7,0,7,0,'#243d68','#abd2f0','#34416e','#192a4f'),'M-7 -9 H7 L6 0 Q0 5 -6 0Z',1.6);
-    for(let j=-4;j<=4;j+=2)mark(ink,`M${j} -6 v5`,.8);
-    ellipse(ink,0,0,6.1,2.9);ellipse(color,0,.2,5.2,2);ellipse(white,0,.3,3.8,1.15);c.restore();
-  }
-  function cockpit(y,sx,sy,col){c.save();c.translate(0,y);c.scale(sx,sy);
-    panel(grad(-9,0,9,0,steel,white,'#98bbc9',ink),'M0 -15 C9 -10 10 3 7 11 L0 16 L-7 11 C-10 3 -9 -10 0 -15Z',1.6);
-    panel(grad(-6,-10,4,12,'#f0fdff',col,'#14629b','#141a46','#070e28'),'M0 -13 C7 -8 9 4 5 10 L0 13 L-5 10 C-9 4 -7 -8 0 -13Z',1.25);
-    panel('#ffffffbc','M-5 3 Q-6 -6 0 -11 L-1 -5Z');mark('#98fbff','M-6 5 Q0 1 6 5',.65);mark('#071c39','M-6 6 Q0 2 6 6',.8);
-    c.restore();
-  }
-  const frost=grad(-22,-21,5,22,white,'#cadbff','#6e83cb'),sun=grad(0,-35,6,27,'#ffef74','#ffbf19','#ff7918');
-  const red=grad(0,-27,6,27,'#ff9a3d','#ff4126','#ae0b2f'),aqua=grad(0,-25,12,25,'#c2fff7','#1ee7c0','#04858e','#113352');
-  const violet=grad(4,-35,36,16,'#ffd7ff','#da94ff','#9958ff','#452295');
-  const shell=grad(-12,0,14,0,'#0a234a','#6293b3','#163a66','#05142e');
-  // 赤尾，箭形后掠翼、并列双喷口、上扬双垂尾。
-  if(i===0){
+const paint=[['#fff790','#ff9623','#ff3016','#a0092b','#480637'],['#fff5ff','#ffc9ff','#bf5fff','#6533de','#311476'],['#fffed1','#ffea64','#ffb20b','#e0540b','#9e2726'],['#ddff9e','#54fff1','#00d494','#007593','#07244b'],['#e8ffff','#74d6ff','#3562fc','#2927ae','#12164e'],['#ffeca0','#ff8531','#ff2547','#b3054d','#450d47']];
+const ink='#050d27',snow='#ffffff',tau=2*Math.PI;
+function chassis(i,wing){
+  return Art.layer('jet-'+i+wing,164,128,({c,shape:p,line:l,oval:o,orb,grad:g,pair})=>{
+    const m=models[i],cols=paint[i],light=m.jet;
+    const shade=g(17,-40,22,32,...cols),bright=g(0,-30,0,26,'#fff','#e3fdff','#90a4cd','#304b85','#14234e');
+    const gun=g(0,-37,0,33,'#8dbbf7','#344a82','#0e2044','#070e27','#57659d');
+    const trim=g(7,-14,62,30,'#fff','#ffda5c','#ff6f1b','#ffb630');
+    const hull=g(-13,0,13,0,cols[4],cols[2],cols[0],cols[2],cols[4]);
+    function shell(d,f=shade,n=2.6){p(d,f,n,ink)}
+    function groove(d,col=light,w=1.8){l(d,ink,w+2);l(d,col,w);l(d,snow,w*.34)}
+    function intake(x,y,r){
+      c.save();c.translate(x,y);c.scale(r/6,r/6);
+      shell('M-8 -13L8 -13L7 1L0 4L-7 1Z',g(-8,0,8,0,'#273863','#d7fdff','#6875a0','#25375d','#060e23'),2);
+      l('M-6 -5H6M-5 -8H5',ink,1.6);o(0,.3,6,2.5,light,1.1,ink);o(0,.5,4,1.25,snow);c.restore();
+    }
+    if(wing){
+      // 单独的护航无人机，编队时给主机的折翼留出空间。
+      pair(()=>{
+        shell('M3 -19L42 8L60 -3L54 27L26 17L18 40L5 21Z',gun,5);
+        shell('M10 -23L38 3L57 -2L44 14L16 8Z',shade,3.4);
+        p('M12 -19L45 6L29 2Z',snow);groove('M27 13L48 20',light,4);
+        intake(17,25,7);
+      });
+      shell('M0 -47L16 -9L8 25L0 33L-8 25L-16 -9Z',hull,4);
+      shell('M0 -23L9 0L0 16L-9 0Z',light,4);l('M0 -10V4',snow,5);return;
+    }
     pair(()=>{
-      panel('#6f1430','M5 -21 L52 12 L53 25 L44 24 L12 15 L8 5Z',2.1);
-      panel(red,'M6 -23 L52 11 L52 21 L16 12 L7 6Z',1.3);
-      panel('#ffad41','M12 -17 L51 11 L51 14 L18 -6Z');
-      panel('#fffbe4','M17 -10 L48 11 L48 17 L22 4Z');panel('#ffc822','M47 7 L53 11 L53 23 L48 21Z',1);
-      mark('#ffeed6','M47 18 L25 9 L22 3',.7);panel('#082345','M50 5 L52 4 L54 22 L51 19Z',.8);
-      panel(red,'M5 6 L34 30 L33 37 L9 29Z',1.8);panel('#ffcc4d','M17 20 L33 30 V33Z');
-      nozzle(15,26,6.7,models[i].jet);
-      panel(grad(7,0,22,0,'#70213d','#fc3021','#ff9465','#dc242a','#781934'),'M8 -16 L16 -24 L23 -12 L22 15 L16 20 L9 17Z',1.5);
-      panel(ink,'M10 -14 L16 -21 L21 -13 L17 -9 L12 -10Z');mark('#ffed99','M12 -12 L17 -11 L20 -13',1);
-      panel('#fff4c4','M10 -5 L16 -3 L22 -6 L22 -1 L16 2 L10 0Z');
-      panel('#f82d2d','M14 9 L22 6 L27 32 L22 30Z',1.15);panel('#ffe958','M20 9 L22 7 L24 19 L22 18Z');mark('#fffbd9','M23 21 L25 22',2);
+      if(i===0){
+        // 烈焰隼，三段后掠刃，金色翼梁和双垂尾。
+        shell('M5 -25L62 6L72 1L66 23L51 20L58 34L30 23L39 45L17 32L5 7Z',gun,3.2);
+        shell('M8 -24L58 2L73 -4L66 14L53 16L28 7Z');
+        p('M18 -13L51 2L66 4L62 10L43 4Z',snow);p('M17 -13L43 4L31 0L22 -3Z',cols[1]);
+        shell('M22 5L46 12L57 33L26 19Z',shade,1.7);p('M32 12L46 16L52 27L34 19Z',trim);
+        groove('M37 8L53 13L64 11');l('M58 19L63 20',cols[0],1.2);
+        shell('M56 9L64 -9L67 -12L66 10L62 19Z',trim,1.6);
+        shell('M11 -19L18 -32L26 -18L24 19L18 24L10 17Z',g(11,0,26,0,cols[4],cols[1],cols[2],cols[3]),2);
+        p('M12 -17L18 -29L25 -17L18 -13Z',ink);groove('M14 -18L18 -16L22 -18',m.core,1.35);
+        p('M12 -8L18 -4L25 -6L24 0L17 4L12 1Z',snow);
+        shell('M17 12L24 5L34 42L25 34Z',shade,1.7);p('M21 13L24 9L31 36Z','#ffec70');
+      }else if(i===1){
+        // 月光梭，镂空的双弦月，翼尖前掠。
+        shell('M7 -13Q41 4 58 -45Q79 -6 44 21L30 15L40 36L8 24Z',gun,3.1);
+        shell('M13 -7Q43 0 58 -45Q71 -11 43 12L30 7Z',bright,1.9);
+        p('M32 -1Q52 -11 59 -34Q62 -6 40 6Z',shade);groove('M44 12Q61 1 65 -16','#ff71fb',2);
+        shell('M12 5L29 9L35 37L19 27Z',shade,1.9);p('M20 9L25 13L32 32L23 21Z',snow);
+        shell('M9 1Q12 -23 38 -51Q45 -54 43 -39L29 -4L17 21Z',bright,2.6);
+        p('M15 -3Q19 -21 40 -47Q38 -26 22 0L18 9Z',shade);l('M23 -11L36 -37','#ffe0ff',1.7);
+        shell('M10 2L21 -4L18 13L26 37L12 30Z',gun,2);groove('M16 10L20 28');
+      }else if(i===2){
+        // 雷鸣号，双涡轮包围一对磁轨炮。
+        shell('M7 -22L38 -29L61 -15L67 10L49 19L30 14L35 32L6 24Z',gun,3.7);
+        shell('M10 2L32 14L34 31L18 26Z',shade,2);l('M22 15L31 23',snow,2);
+        o(43,-3,22,23,ink,3);o(43,-3,21,21.6,shade);o(43,-3,17.5,18.2,gun,1.5,ink);
+        o(43,-3,14.5,15,'#081d49',1.8,light);l('M26 -12Q34 -28 53 -19','#fffee5',2.4);
+        shell('M55 -17L59 -38L64 -42L68 -38L69 6L62 13L57 10Z',gun,2);
+        shell('M57 -19L63 -23L68 -17V4L61 9L58 5Z',shade,1.7);
+        groove('M63 -36V-26');l('M63 -14V0',snow,1.9);
+        shell('M9 -22L21 -30L27 -17L22 11L15 24L7 18Z',shade,2.3);
+        p('M15 -16L21 -21L22 -15L20 -6L15 -4Z',ink);groove('M16 -12L20 -14',light,1.25);
+        l('M16 7L21 3M16 12L20 9',ink,2);
+      }else if(i===4){
+        // 霜刃翼，两列前伸的冰棱炮，下方的翼面折回形成镂空。
+        shell('M5 -15L32 -3L65 -26L59 8L32 20L24 42L7 26Z',gun,3.2);
+        shell('M20 4L66 -27L53 -2L39 7L24 14Z',bright,2);
+        p('M40 -3L64 -23L49 -5L34 3Z',light);groove('M34 13L56 4L60 -4');
+        shell('M18 -6L44 -45L41 -21L48 -26L34 11L21 21Z',bright,2.6);
+        p('M20 -4L43 -42L32 -5L23 13Z',shade);p('M33 -8L44 -22L34 5L24 14Z',light);
+        shell('M8 -28L17 -44L25 -21L29 4L22 24L11 16Z',g(8,-10,28,-10,cols[4],cols[2],cols[0],cols[2],cols[3]),2.4);
+        p('M13 -24L17 -41L20 -25L17 -16Z',snow);groove('M13 -13L18 -6L24 -15',light,2);
+        shell('M25 10L40 18L29 40L24 23Z',shade,2);p('M27 15L37 19L30 34L32 22Z',light);
+        shell('M8 7L16 12L12 31L4 25Z',bright,1.6);
+      }else if(i===5){
+        // 赤羽凰，弧形翼梁从座舱向上展开。每片尾羽有独立的金色边缘。
+        shell('M5 -15Q44 2 72 -35Q76 -4 53 9L63 8Q56 19 40 23L47 29L23 27L27 40L7 25Z',gun,3.4);
+        shell('M9 -15Q47 -2 72 -35Q66 -4 44 5L28 4Z',shade,2);
+        p('M16 -11Q52 -3 70 -30Q57 -4 36 -3Z',trim);l('M33 -8Q57 -9 69 -28',snow,1.5);
+        shell('M18 -4Q43 9 69 -10Q58 14 34 12L22 8Z',shade,2);
+        p('M24 1Q46 10 65 -6Q49 12 33 7Z',m.core);
+        shell('M22 7Q40 16 59 10Q43 26 24 19Z',shade,2);groove('M42 17L53 14',m.core,1.3);
+        shell('M10 6Q15 18 46 31L30 29L33 40L14 28L8 14Z',shade,2.2);p('M18 16L38 29L24 25L28 34L16 23Z',trim);
+        shell('M9 -17Q12 -29 31 -32L24 -19L41 -24L26 -5Q16 2 12 22L7 7Z',shade,2.4);
+        p('M12 -16L28 -29L19 -13L36 -20L23 -7L14 4Z',trim);l('M14 -16L24 -25',snow,1.6);
+      }else{
+        // 苍龙翼，棱角分明的鳞甲、分叉的青绿龙角。
+        shell('M7 -21L35 -5L72 -30L60 6L44 6L57 15L33 26L39 38L9 24Z',gun,3.3);
+        shell('M19 -16L38 -9L72 -30L52 -3L31 4Z',shade,2.3);
+        p('M33 -4L68 -26L49 -5Z','#d3ff5c');p('M22 -13L40 -7L33 -4Z',snow);
+        shell('M17 1L38 7L55 2L38 19L25 15Z',shade,1.9);groove('M32 13L43 12',m.core,1.6);
+        shell('M11 -15L25 -38L23 -20L36 -28L27 1L19 19L9 12Z',shade,2.4);
+        p('M13 -12L24 -35L19 -14L33 -26L24 -7Z',m.core);groove('M14 -5L19 1L25 -4');
+        shell('M9 9L17 16L25 41L11 30Z',shade,2.1);l('M15 18L22 37',m.core,2.1);
+      }
     });
-    panel(grad(-11,0,11,0,'#95162b','#ff7436','#ffb454','#fc3722','#9f102c'),'M0 -53 Q8 -36 9 -22 L12 -3 L8 23 L0 33 L-8 23 L-12 -3 L-9 -22 Q-8 -36 0 -53Z',2);
-    panel('#ffcf28','M0 -53 L4 -40 L0 -36 L-4 -40Z',.95);panel('#fff4cc','M0 -37 L4 -23 L1 24 L-1 24 L-4 -23Z');
-    cockpit(-15,1,1.12,'#35e8ff');vents(0,10,4);panel(sun,'M0 21 L4 24 L0 30 L-4 24Z',.9);
-  }
-  // 露露，白瓷装甲、兔耳形前掠翼与中央星环引擎。
-  if(i===1){
-    nozzle(0,31,8.4,models[i].jet);
+    for(const [x,y,r] of m.engines)intake(x,y,r);
+    const nose=m.nose;
+    shell(`M0 ${nose}L7 -34L13 -18L10 18L5 28L0 33L-5 28L-10 18L-13 -18L-7 -34Z`,i===1?bright:hull,2.6);
+    p(`M0 ${nose}L3 -34L0 -28L-3 -34Z`,i===3?m.core:snow);
     pair(()=>{
-      panel('#47316b','M4 -9 L19 -19 L36 -36 L46 -29 L30 0 L49 12 L34 24 L10 13Z',2);
-      panel(violet,'M6 -6 L26 -19 L23 -4 L49 10 L36 20 L12 12Z',1.4);
-      panel(frost,'M25 -4 L49 9 L39 13 L21 5Z',1);panel('#f998ff','M34 15 L44 12 L37 18Z');
-      nozzle(28,17,3.65,models[i].jet);
-      panel(frost,'M10 3 Q11 -14 27 -34 C33 -43 37 -53 43 -52 C50 -50 44 -31 40 -23 L26 7 L19 16Z',2.15);
-      panel(violet,'M16 -5 C21 -25 34 -29 42 -49 C44 -35 31 -6 22 4Z',.9);
-      panel('#ffbce4','M22 -9 C26 -22 34 -27 39 -38 Q34 -20 22 -9Z');mark(white,'M12 -2 Q16 -22 28 -31',1.8);
-      panel('#7951de','M11 3 L23 7 L21 22 L29 41 L12 32 L7 18Z',1.65);
-      panel(frost,'M12 12 L20 16 L27 38 L16 29Z',.9);mark('#ff81dc','M18 22 L23 33',1.5);
+      shell('M4 -16L12 -24L14 -9L9 10L4 18Z',i===2?gun:bright,1.3);
+      p('M8 -13L12 -19L9 2Z',cols[0]);
     });
-    panel(grad(-10,-16,14,13,white,'#eee8ff','#b192f2','#5731ad'),'M0 -37 C8 -34 15 -13 17 3 Q17 23 0 28 Q-17 23 -17 3 C-15 -13 -8 -34 0 -37Z',2);
-    panel('#804ace','M0 -34 L5 -25 L0 -18 L-5 -25Z',.82);cockpit(-10,1.22,.96,'#e591ff');
-    pair(()=>{panel(violet,'M7 6 L14 -3 L12 12 L5 22Z',.85);mark(white,'M9 9 L13 2',1.4)});
-    ellipse('#3e286c',0,16,7.4,7.1,ink,1.2);ellipse('#cc7aff',0,16,5.4,5.4,'#ffceff',.85);panel(white,'M0 10 L2 14 L5 16 L2 18 L0 22 L-2 18 L-5 16 L-2 14Z');
-  }
-  // 栗丸，宽体机身、两座独立涵道风扇、外露机械连接臂。
-  if(i===2){
-    pair(()=>{
-      panel(shell,'M8 -12 L39 -18 L45 7 L29 13 L20 7 L17 24 L7 20Z',2);
-      panel(sun,'M12 6 L35 22 L31 30 L13 24Z',1.7);mark(white,'M22 17 L32 23',2);
-      ellipse(ink,36,-1,20.6,21.5);ellipse(sun,36,-2,19.1,19.7);ellipse('#102542',36,-2,15.9,16.4,ink,1);
-      ellipse('#0c325d',36,-2,13.9,14.5,'#72f4ff',1.3);
-      mark('#fff8b5','M20 -10 Q27 -24 42 -19',1.45);mark('#a74c1c','M33 16 Q47 17 53 3',1.6);
-      panel('#434459','M30 -20 H41 L43 -27 L39 -30 H33 L29 -27Z',1.35);mark('#96fcff','M33 -25 H40',2);
-      panel('#fc9e19','M48 -7 L55 -9 L58 -3 L55 5 L49 4Z',1.35);mark(white,'M52 -5 V1',1.5);
-      nozzle(10,29,5.8,models[i].jet);
-    });
-    panel(shell,'M-13 -21 L-6 -35 H6 L13 -21 L19 0 L14 24 L0 31 L-14 24 L-19 0Z',2.25);
-    panel(sun,'M-13 -24 Q-11 -37 0 -37 Q11 -37 13 -24 L15 -11 L10 13 L0 21 L-10 13 L-15 -11Z',1.5);
-    panel('#fff9ce','M-10 -29 L-8 -33 H8 L10 -29Z');cockpit(-14,1.43,.9,'#57f5f8');
-    pair(()=>{panel(sun,'M10 -3 L20 -10 L20 6 L16 17 L9 12Z',1.4);vents(15,0,3,.17);panel('#fffcef','M9 13 L16 16 L14 20 L7 18Z',.7)});
-    panel('#172d4d','M0 3 L8 7 L8 17 L0 22 L-8 17 L-8 7Z',1.5);panel('#ffe232','M2 5 L-6 13 H-1 L-3 19 L6 10 H1Z');
-  }
-  // 沧浪，分叉鳍翼、龙角和由机头延伸到尾喷口的背甲。
-  if(i===3){
-    nozzle(0,36,6.4,models[i].jet);
-    pair(()=>{
-      panel('#0b3b62','M5 -18 L29 -3 L55 -13 L43 15 L31 13 L37 23 L11 15Z',2.1);
-      panel(aqua,'M9 -18 L31 -5 L55 -13 L42 9 L30 7 L38 20 L13 9Z',1.5);
-      panel('#c7ff5f','M30 -3 L53 -11 L42 0 L25 4Z');panel('#f4fff4','M12 -13 L39 6 L30 5 L19 0Z');
-      panel('#1280a6','M11 5 L28 14 L42 9 L33 27 L24 24 L27 33 L9 23Z',1.6);
-      mark('#4bf6df','M18 13 L32 21 L38 14',1.9);panel('#bffb43','M31 23 L36 21 L33 25Z');
-      nozzle(19,23,4.2,models[i].jet);
-      panel(aqua,'M6 -9 L18 -18 L23 9 L19 19 L10 14Z',1.5);vents(16,4,3,-.22);
-      panel('#0e6777','M7 -14 L22 -37 L19 -14 L10 -3Z',1.6);panel('#a8ff58','M11 -15 L22 -36 L16 -14Z');
-      panel(aqua,'M6 15 L16 20 L21 43 L11 34Z',1.6);mark('#c2ff54','M14 24 L19 39',1.5);
-    });
-    panel(aqua,'M0 -52 L8 -31 L11 -4 L9 23 L5 30 L-5 30 L-9 23 L-11 -4 L-8 -31Z',2);
-    panel('#cdf866','M0 -50 L4 -34 L0 -38 L-4 -34Z',.8);cockpit(-17,1,1.14,'#6fffd5');
-    for(let y=2;y<25;y+=7){c.save();c.translate(0,y);panel(aqua,'M0 -2 L9 1 L0 10 L-9 1Z',1.4);mark('#caff6b','M-5 1 L0 5 L5 1',1.25);c.restore()}
-  }
-  return image;
+    shell('M0 -32Q13 -18 7 -3L0 5L-7 -3Q-13 -18 0 -32Z',gun,1.6);
+    p('M0 -29Q11 -17 6 -5L0 1L-6 -5Q-11 -17 0 -29Z',g(-4,-25,4,-4,'#ffffff',light,'#1673bf','#153375','#070d30'),1.1,light);
+    p('M-5 -11Q-7 -20 0 -27L-2 -16Z',snow);l('M-6 -8Q0 -12 6 -8',ink,1.1);
+    if(i===3){for(let j=0;j<3;j++){c.save();c.translate(0,5+j*7);shell('M-8 0L0 2L8 0L5 6L0 10L-5 6Z',hull,1.45);l('M-5 3L0 6L5 3',m.core,1.4);c.restore()}}
+    else{
+      shell('M0 5L9 10L7 20L0 26L-7 20L-9 10Z',gun,1.65);
+      p(i===4?'M0 6L6 14L0 24L-6 14Z':i===5?'M-7 11L0 14L7 11L4 18L0 23L-4 18Z':i===2?'M2 7L-6 16H-1L-3 23L6 13H1Z':i===1?'M0 7L2 13L7 15L2 17L0 23L-2 17L-7 15L-2 13Z':'M-6 11L0 14L6 11L0 21Z',m.core,1,cols[1]);
+    }
+    c.globalCompositeOperation='source-atop';
+    c.fillStyle=g(-18,-36,19,35,'#edffff22','#71ddff00','#07113412','#070d334b');c.fillRect(-82,-64,164,128);
+  },wing?2:5);
 }
 function draw(c,i,x,y,size,roll,over,t,low=false,wing=false){
-  const plane=models[i],res=size>2.6?1024:wing?144:384,key=i*2048+res;
-  if(!cache.has(key))cache.set(key,build(i,res));
-  const sprite=cache.get(key);
+  const m=models[i],tip=m.tips,jet=m.jet;
   c.save();c.translate(x,y);c.rotate(roll*.17);c.scale(size*Math.cos(roll*.66),size);c.transform(1,-roll*.28,0,1,0,0);
-  for(const [u,v,r] of plane.engines){
-    const tail=(over?63:37)*(.98+(low?0:.07*Math.sin(47*t+u)))*Math.sqrt(r/6);
-    const flick=c.createLinearGradient(0,v,0,v+tail);
-    flick.addColorStop(0,'#ffffff');flick.addColorStop(.24,plane.jet);flick.addColorStop(1,plane.jet+'00');
-    c.fillStyle=flick;c.beginPath();c.moveTo(u-r,v);c.lineTo(u+r,v);c.lineTo(u+r*.3,v+tail);c.lineTo(u-r*.3,v+tail);c.fill();
-    c.fillStyle='#ffffffde';c.beginPath();c.moveTo(u-r*.6,v);c.lineTo(u+r*.6,v);c.lineTo(u,v+tail*.57);c.fill();
+  const {shape:p,line:l,grad:g,oval:o}=Art.tools(c);
+  const engines=wing?[[-17,25,6],[17,25,6]]:m.engines;
+  if(!wing&&!low){
+    c.save();c.globalAlpha*=.46;Art.halo(c,0,12,101,78,m.aura);c.restore();
+    // 大翼外的分离式光刃在强化时张开，尾迹在滚转时朝反方向偏转。
+    for(const d of [-1,1]){
+      c.save();c.scale(d,1);c.translate((over?5:1)+1.6*Math.sin(t*3),0);
+      const [a,b]=tip;
+      c.translate(a,b);c.rotate(-roll*.12*d);
+      const blade=i===0?'M4 -7L12 -27L10 6L-4 21Z':i===1?'M6 -8Q17 21 -14 56Q8 40 11 18Z':i===2?'M6 -30L11 -16L10 10L3 16Z':i===4?'M10 -33L13 -15L6 18L-13 26L3 10Z':i===5?'M5 -21Q13 11 -21 34Q1 11 5 -21Z':'M6 -4L14 -16L6 25L-12 32Z';
+      Art.halo(c,4,3,16,43,jet);p(blade,g(0,-18,0,24,'#ffffff',jet,'#4288f650'),1.2,snow);
+      if(over){c.translate(9,0);c.scale(.8,.77);p(blade,m.core+'b8',1,snow)}
+      const end=over?102:72;
+      p(`M5 4L10 1L${9-roll*d*17} ${end}Z`,g(0,1,0,end,jet,'#67fbff00'));c.restore();
+    }
   }
-  c.drawImage(sprite,-60,-60,120,120);
-  if(i===2){for(const d of [-1,1]){
-    c.save();c.translate(36*d,-2);c.scale(d,.98);c.rotate(t*(over?19:9));
-    c.fillStyle='#69c5e7';for(let j=0;j<8;j++){c.rotate(tau/8);c.beginPath();c.moveTo(2,0);c.quadraticCurveTo(9,-6,13,0);c.lineTo(11,4);c.quadraticCurveTo(8,1,2,2);c.fill()}
-    c.fillStyle='#08264a';c.beginPath();c.arc(0,0,5.5,0,tau);c.fill();c.fillStyle='#fffaa9';c.beginPath();c.arc(0,0,3.5,0,tau);c.fill();c.restore();
-  }}
-  if(!low&&!wing){for(const [u,v,r] of plane.engines){
-    const flare=c.createRadialGradient(u,v,0,u,v,2.2*r);flare.addColorStop(0,'white');flare.addColorStop(.25,plane.jet+'b8');flare.addColorStop(1,plane.jet+'00');
-    c.fillStyle=flare;c.fillRect(u-2.2*r,v-2.2*r,4.4*r,4.4*r);
-  }}
-  c.fillStyle='#ffffff';for(const d of [-1,1]){c.beginPath();c.arc(d*plane.tips[0],plane.tips[1],low?1.2:1.3+.5*Math.sin(6*t),0,tau);c.fill()}
+  for(const [a,b,r] of engines){
+    const len=(over?83:wing?39:57)*Math.sqrt(r/6)*(low?1:1+.074*Math.cos(t*37+a));
+    c.save();c.translate(a,b);c.transform(1,0,-roll*.21,1,0,0);c.scale(r/6,len/60);
+    if(!low&&!wing)Art.halo(c,0,13,20,63,jet);
+    p('M-6 0H6L8 16L0 63L-8 16Z',g(0,0,0,61,snow,jet,jet+'aa',jet+'00'));
+    p('M-4 0H4L3 12L0 41L-3 12Z',g(0,0,0,39,snow,'#eeffffec',jet+'22'));
+    if(!low&&!wing){l('M-6 7Q0 10 6 7M-5 15Q0 18 5 15','#ffffffa0',1.3);o(0,0,9,2,snow)}c.restore();
+  }
+  Art.blit(c,chassis(i,wing),-82,-64,164,128,164*size);
+  if(!wing&&!low&&(i===4||i===5))for(const d of [-1,1]){
+    c.save();c.scale(d,1);
+    if(i===4){
+      c.translate(40,-32+2*Math.sin(t*4));c.rotate(.31);
+      p('M0 -18L4 -5L0 9L-4 -5Z',jet,1,snow);l('M0 -15V6',snow,1.35);
+    }else{
+      c.translate(26,22);c.rotate(-.24-.15*Math.sin(5*t));
+      const length=over?45:30;
+      p(`M-3 -1Q-7 16 9 ${length}Q6 12 3 0Z`,g(0,0,0,length,m.core,jet,m.paint+'35'),1,'#ffec9a');
+    }
+    c.restore();
+  }
+  if(!wing&&i===2)for(const d of [-1,1]){
+    c.save();c.translate(43*d,-3);c.scale(d,1.02);c.rotate(t*(over?17:6));
+    for(let j=0;j<7;j++){c.rotate(tau/7);p('M3 -1Q9 -7 13 0L12 4Q8 0 3 3Z','#8aecff')}
+    o(0,0,6,6,ink,1.3,jet);o(0,0,3.7,3.7,m.core);o(0,0,2.1,2.1,snow);c.restore();
+  }
+  if(!wing&&!low){
+    for(const d of [-1,1])Art.halo(c,tip[0]*d,tip[1],12,2.3,snow);
+    for(const [u,v,r] of engines){Art.halo(c,u,v,2*r,2*r,jet);Art.halo(c,u,v,3*r,.54*r,snow)}
+    Art.halo(c,0,-21,13,2.4,'#efffff');
+  }
   c.restore();
 }
 window.Aircraft={models,draw};

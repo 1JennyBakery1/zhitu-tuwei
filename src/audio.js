@@ -1,4 +1,4 @@
-/* 两种模式共用的 Web Audio 合成与调度。只为首次使用的音色生成一次 PCM。 */
+/* 三种模式共用的 Web Audio 合成与调度。只为首次使用的音色生成一次 PCM。 */
 (function(){
 'use strict';
 const tau=2*Math.PI;
@@ -37,7 +37,9 @@ function create(ctx,lengths,render,loopKey){
     bank.set(key,buffer);return buffer;
   }
   function play(key,volume=1,x=0,delay=0,pitch=1,channel=0){
-    if(playing.size>=20||ctx.state==='closed')return;
+    // 双人连射时为两位选手各预留一次碰撞反馈，仍限制在 20 个同时播放的声音以内。
+    const contact=key==='hit'||key==='crash'||key==='blocked';
+    if(playing.size>=(contact?20:18)||ctx.state==='closed')return;
     const src=ctx.createBufferSource(),amp=ctx.createGain();src.buffer=synth(key);src.playbackRate.value=pitch;src.loop=key===loopKey;
     amp.gain.value=volume;src.connect(amp);
     const stereo=ctx.createStereoPanner?.();

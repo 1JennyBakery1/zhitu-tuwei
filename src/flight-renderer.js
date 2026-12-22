@@ -1,4 +1,4 @@
-/* 飞行突围 · 透视航道、射击与编队。敌机来自工作区《逐日飞队》。 */
+/* 飞行突围 · 透视航道、射击与编队。星环和预警光栅共享航道投影。 */
 (function(){
 'use strict';
 const white='#ffffff',clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),tau=Math.PI*2;
@@ -10,8 +10,9 @@ function menu(canvas,variant,zone,t,low,partner){
 function render(canvas,g,variant,low,ghost){
  if(!canvas._size)return;
  const [W,H]=canvas._size,c=canvas.getContext('2d'),portrait=W/H<=.8,show=g.showcase,preview=g.preview;
- const {half:trackHalf,unit:U,size}=Scenery.viewport(W,H,preview,g.wing);
- const py=H*(preview?.64:.755),topY=H*(show?.32:preview?.16:.221),half=show?(portrait?W*.62:W*.52):trackHalf;
+ const {half:trackHalf,unit:U,size:baseSize}=Scenery.viewport(W,H,preview,g.wing);
+ const size=preview?baseSize*.84:baseSize;
+ const py=H*(preview?.64:.755),topY=H*(show?.32:preview?.16:.26),half=show?(portrait?W*.62:W*.52):trackHalf;
  const cx=W*(show&&!portrait?(W/H<1.16?.754:.725):.5),t=g.t;
  const model=Aircraft.models[variant],[lamp,rail,accent]=themes[g.zone];
  const neon=g.boss?.open?'#ff9065':g.section===2?'#ffdc62':g.section===1?'#93aaff':lamp;
@@ -56,68 +57,134 @@ function strip(x0,x1,z0,z1,col){
  function ray(x,z,X,Z,col,width=1){const a=pos(x,z),b=pos(X,Z);line(col,a[0],a[1],b[0],b[1],width)}
  function arc(x,y,r,a,b,col,width=1){c.beginPath();c.arc(x,y,r,a,b);c.strokeStyle=col;c.lineWidth=width;c.stroke()}
  function runway(){
-  const far=1.36,near=-.235,speed=t*.39;
+  const far=1.29,near=-.263,speed=t*(show?.089:.545);
   const [vx,vy,scale]=pos(0,far),edge=half*scale;
-  // 悬浮的弧形航标。母舰进入时向两侧让出视野。
   if(!show){
-   const r=Math.min(edge*1.02,H*.34);
-   for(const side of [-1,1]){
-    c.save();c.translate(vx,vy+4*U);c.scale(side,.43);
-    arc(0,0,r,-1.14,.03,'#101b44',13*U);arc(0,0,r,-1.1,.04,rail,7*U);
-    arc(0,0,r,-1,.01,neon,3*U);arc(0,0,r*.92,-.93,-.07,'#defaff',2*U);
-    for(let i=0;i<6;i++)arc(0,0,r+10*U,-.1-i*.16,-.04-i*.16,neon,3*U);
+    const r=Math.min(W*.33,half*.82),cy=vy+r*.17;
+    // 远端驱动环在 HUD 下方露出亮边，明暗渐变收束到舰队的出生位置。
+    c.save();c.beginPath();c.rect(0,0,W,cy+r*.065);c.clip();
+    c.translate(vx,cy);c.scale(1,.74);
+    light(0,0,r*1.42,rail+'92');
+    c.save();c.rotate(low?0:t*.045);Art.blit(c,Orbit.relay(neon,rail),-r,-r,2*r,2*r);c.restore();
+    arc(0,0,r*.74,Math.PI,2*Math.PI,rail+'9c',10*U);
+    arc(0,0,r*.736,Math.PI,2*Math.PI,neon,2.6*U);
+    if(!low)for(let i=0;i<24;i++){
+      const a=i*tau/24+t*.103;arc(0,0,r*.697,a,a+.185,i%3?neon+'88':white,U*2);
+    }
     c.restore();
-   }
+    for(const side of [-1,1]){
+      local(vx+r*.864*side,cy+r*.04,r*.0025);c.scale(side,1);
+      poly('#16264d',[-61,-12,27,-12,37,0,12,24,-67,24,-89,6],'#060e27',4);
+      poly('#768ed0',[-61,-11,26,-11,32,-4,-48,-4,-79,5]);
+      line(neon,-58,9,16,9,6);line('#fff',-45,9,8,9,2);c.restore();
+    }
+    Art.halo(c,vx,cy,r*1.55,r*.58,rail);Art.halo(c,vx,cy,r*1.3,r*.12,neon);
+    Art.halo(c,vx,cy,r*1.66,U*3,'#ffffff');
+    if(!low)for(let i=0;i<46;i++){
+      const phase=(i*.735+speed*.8)%1,sign=i%2?1:-1,
+        dx=(.48+(i*2.368)%1.9)*half*sign,dy=(.17+(i*2.754)%1.08)*H;
+      const a=.52+phase*.96,b=a+.007+.1*(i%8)/8;
+      if(Math.abs(dx*a)<half*.83)continue;
+      line(i%4?neon+'80':white,vx+dx*a,vy+dy*a,vx+dx*b,vy+dy*b,U*(.48+i%4*.38));
+    }
   }
-  // 画在星环上方的半透玻璃甲板。网格线与发光接缝按同一深度前进。
-  strip(-1.025,1.025,far,near,grad(vy,H-vy,'#07346ba8','#062758c9','#061949e5','#041135de'));
-  for(let i=-4;i<=4;i++){
-    const x=i*.2;
-    ray(x,near,x,far,i===0?neon+'5e':neon+'2d',i===0?1.5*U:U);
+  // 碎岩放在航线外侧。按深度错开两边，给星球与战机之间留出一层视差。
+  if(!low){
+    for(let i=0;i<10;i++){
+      const z=(i*.7357+1.69-(speed*.56)%1.69)%1.69-.21;
+      const d=i%2?1:-1,[x,y,f]=pos(d*(1.47+(i*1.163%1.82)),z);
+      const r=f*U*(12+((i*17)%31)),angle=.14*Math.sin(t*.52+i)+i*.73;
+      if(x<-r||x>W+r)continue;
+      c.save();c.translate(x,y);c.rotate(angle);c.scale(d,1);c.globalAlpha=Math.min(.8,(1.48-z)*.93);
+      Art.blit(c,Orbit.rock(g.zone,i%3),-r,-r,r*2,r*2);c.restore();
+    }
+    for(let i=0;i<54;i++){
+      const z=(i*.717+1.74-(speed*1.56)%1.74)%1.74-.25,a=(.1+(i*12.27%3.7))*(i%2?1:-1);
+      ray(a,z,a,z+.011+(i%5)*.008,i%4?neon+'5c':'#ebfaff96',U*(i%3?1:1.64));
+    }
   }
-  for(let i=0;i<18;i++){
-    const z=near+i*.092+.092-speed%.092;
-    if(z>far)continue;
-    const f=1/(1+1.13*z),k=(i+Math.floor(speed/.092))%4;
-    ray(-1,z,1,z,neon+(k===0?'57':'26'),(k===0?1.8:1)*f*U);
-    if(k===0){
-      for(const d of [-1,1]){
-        ray(.76*d,z,.84*d,z,neon+'cd',2.1*f*U);
-        ray(.4*d,z,.49*d,z,neon+'77',1.6*f*U);
-        for(let j=0;j<2;j++)ray(.064*d,z+j*.026,0,z+.033+j*.026,neon+'65',2.6*f*U);
+  if(show)return;
+  // 敞开的星环，没有实体地板，发光指引沿两侧渐隐。
+  strip(-1.01,1.01,far,near,grad(vy,H-vy,'#05103112','#04133730','#020c2947','#020d2b06'));
+  const fin=Orbit.marker(neon,rail);
+  for(const d of [-1,1]){
+    if(!low){
+      strip(.94*d,1.095*d,near,far,rail+'22');
+      strip(.978*d,1.047*d,near,far,neon+'25');
+      ray(1.007*d,near,1.007*d,far,neon+'40',13*U);
+    }
+    strip(.997*d,1.013*d,near,far,neon+'c9');
+    ray(1.005*d,near,1.005*d,far,'#ebfeff',Math.max(1,1.52*U));
+    ray(1.105*d,near,1.105*d,far,neon+'8a',1.12*U);
+    for(let i=16;i>=0;i--){
+      const z=near+.1*(i+1)-speed%.1;if(z>far)continue;
+      const j=(i+Math.floor(speed/.1))%5,[x,y,f]=pos(1.08*d,z);
+      const w=Math.min(U*67,half*.194)*f;
+      strip(.952*d,.98*d,z,z+.048,j===0?accent:neon+'bb');
+      if(j===0){
+        c.save();c.scale(d,1);c.globalAlpha=clamp((far-z)*4.2,0,1);
+        Art.blit(c,fin,d*x-w*.37,y-w*1.04,w,w*1.62);
+        if(!low)Art.halo(c,d*x-w*.13,y-w*.12,w*.53,w*.59,neon);
+        c.restore();
+      }else if(!low){
+        ray(.866*d,z,.922*d,z,neon+'70',1.5*U*f);
+        ray(.88*d,z,.88*d,z+.012,neon+'92',1.25*U*f);
       }
     }
   }
-  for(const d of [-1,1]){
-   strip(.81*d,.872*d,near,far,rail+'29');strip(.916*d,1.102*d,near,far,'#081537');
-   strip(.886*d,.912*d,near,far,rail+'ed');strip(.963*d,1.05*d,near,far,rail+'9e');
-   for(const [a,b,col] of [[.90,.906,neon],[.97,.993,neon],[.98,.99,white],[1.057,1.067,neon],[1.09,1.107,'#396399']])strip(a*d,b*d,near,far,col);
-   if(!low)for(const width of [19,9])ray(.985*d,near,.985*d,far,neon+'26',width*U);
-   // 斜向装甲板、导光条和有厚度的灯柱从地平线向近处滑动。
-   for(let i=15;i>=0;i--){
-    const z=near+.115*(i+1)-speed%.115;if(z>far)continue;
-    const k=(i+Math.floor(speed/.115))%4,[x,y,f]=pos(1.12*d,z);
-    const points=(pairs)=>pairs.flatMap(([u,v])=>pos(u*d,z+v).slice(0,2));
-    poly('#2f4a7a',points([[.917,0],[.961,.018],[.961,.094],[.917,.074]]));
-    poly(k===0?accent:neon+'d2',points([[.922,.013],[.955,.025],[.955,.071],[.922,.059]]));
-    strip(1.014*d,1.047*d,z,z+.063,k===0?accent:'#0a2e62');
-    if(k===0){
-      local(x,y,f*U);c.scale(d,1);
-      poly('#060f2a',[-13,1,-7,-13,8,-44,15,-44,19,-24,10,1,1,9], '#5389bd',1.3);
-      poly('#4263a3',[8,-44,15,-44,12,-23,0,-7]);poly(rail,[-11,0,0,-19,8,-21,1,1]);
-      line(neon,-6,-8,9,-39,3.1);line(white,0,-20,8,-37,1.2);line(accent,13,-31,16,-26,2.3);
-      if(!low)light(10,-39,19,neon+'93');c.restore();
-    }else if(!low){ray(.822*d,z,.865*d,z+.013,neon+'86',2*U*f)}
-   }
-  }
   if(!low){
-   for(let i=0;i<46;i++){
-     const z=(i*.717+1.6-(speed*1.47)%1.6)%1.6-.19,a=(1.18+(i*12.27%2.8))*(i%2?1:-1);
-     ray(a,z,a,z+.035+(i%4)*.015,i%4?neon+'6b':'#f2ffffa1',U*(1+i%2));
-   }
-   c.save();c.translate(vx,vy);c.scale(1,.09);light(0,0,edge*1.46,neon+'de');c.restore();
+    c.save();c.globalAlpha=.7;Art.halo(c,vx,vy+edge*.27,edge*1.4,edge*.32,rail);
+    Art.halo(c,vx,vy+edge*.27,edge*1.4,edge*.028,neon);c.restore();
   }
-  line(neon,vx-edge,vy,vx+edge,vy,2*U);
+ }
+ // 赤色光栅与判定共用实际横向边界。倒计时沿航道逼近，归零时亮起一道脉冲。
+ function warning(h){
+   const l=clamp(h.x-h.r,-1,1),r=clamp(h.x+h.r,-1,1),mid=(l+r)*.5;
+   const remain=clamp(h.t/h.life,0,1),sweep=.93*remain,near=-.18,far=.93;
+   const col=h.done?'#ffefb5':h.t<.58?'#ff3636':'#ff583b';
+   const fill=h.done?'#ff862761':grad(topY,H*.77,'#ff59241d','#ff124c62','#eb053d93','#f61d281c');
+   strip(l,r,near,far,fill);
+   for(const [a,d] of [[l,1],[r,-1]]){
+     strip(a,a+d*.074,near,far,'#ff333542');
+     if(!low)ray(a,near,a,far,'#ff122949',11*U);
+     ray(a,near,a,far,col,3.7*U);ray(a,near,a,far,'#fff1c5',1.2*U);
+     for(let j=0;j<12;j++){
+       const z=near+(j+1)*.091-(low?0:t*.42%.091);
+       const [x,y]=pos(a,z),[X,Y]=pos(a+d*.061,z-.026);
+       const [u,v]=pos(a,z+.033),[A,B]=pos(a+d*.061,z+.007);
+       poly(h.done?white:'#ffb491b3',[x,y,X,Y,A,B,u,v]);
+     }
+   }
+   const [X,Y,F]=pos(mid,sweep);
+   if(h.done){
+     c.save();c.globalAlpha=clamp(1+h.t/.24,0,1);
+     const n=low?3:7;
+     for(let j=0;j<n;j++){
+       const x=l+(r-l)*(j+.5)/n;
+       ray(x,near,x,far,'#fff18866',15*U);ray(x,near,x,far,'#fff8e2',3*U);
+     }
+     Art.halo(c,X,Y,half*F*(r-l),H*.13,'#ffd056');c.restore();return;
+   }
+   if(!low){
+     const mark=(r-l)*.21;
+     for(let j=0;j<4;j++){
+       const z=.04+.19*j-(t*.43)%.19,a=pos(mid-mark,z),b=pos(mid,z-.044),d=pos(mid+mark,z);
+       const col=h.t<.58?'#ffec9066':'#ff7e612e';
+       poly(col,[a[0],a[1],b[0],b[1],d[0],d[1],d[0],d[1]+6*U,b[0],b[1]+6*U,a[0],a[1]+6*U]);
+     }
+   }
+   strip(l,r,sweep,far,'#ff3f3728');
+   ray(l,sweep,r,sweep,'#ff763f82',10*U*F);ray(l,sweep,r,sweep,'#ffefe4',2.1*U*F);
+   if(!low){Art.halo(c,X,Y,half*F*(r-l)*.64,10*U,'#ff512a')}
+ }
+ function countdown(h){
+   const center=(clamp(h.x-h.r,-1,1)+clamp(h.x+h.r,-1,1))/2;
+   const [x,y]=pos(center,.192),r=Math.min(Math.max(.72,U),W/324);
+   const warn=h.t<.58?'#ed2334':'#99203c';
+   local(clamp(x,49*r,W-49*r),y,r);
+   poly(warn,[-45,-9,-37,-18,37,-18,45,-9,45,9,37,18,-37,18,-45,9],'#ffc28d',2);
+   poly('#fff2aa',[-26,-11,-14,10,-38,10]);line('#991630',-26,-3,-26,2,2.8);oval('#991630',-26,6,1.6);
+   label((Math.ceil(h.t*10)/10).toFixed(1)+'s',12,1,21,white,null);c.restore();
  }
  function showcase(){
    const k=portrait?Math.min(W*.0063,H*(H<715?.00184:.00214)):Math.min(W*(W/H<1.16?.00362:.00442),H*.00643);
@@ -135,86 +202,61 @@ function strip(x0,x1,z0,z1,col){
      for(const [side,id] of [[-1,variant],[1,g.partner]]){
        const a=x+side*31*k,b=y+side*11*k;
        c.save();c.translate(a,b);c.rotate(-.34);
-       Aircraft.draw(c,id,0,0,k*(id===1?.49:.56),.18,false,low?0:t,low);c.restore();
+       Aircraft.draw(c,id,0,0,k*.39,.18,false,low?0:t,low);c.restore();
        label(side<0?'P1':'P2',a-16*k,b+30*k,Math.max(12,5*k),side<0?'#87ffff':'#ffde64','#041d49',Math.max(3,1.7*k));
      }
    }else{
-     c.save();c.translate(x,y);c.rotate(-.47);Aircraft.draw(c,variant,0,0,variant===1?k*.86:k,.19,false,low?0:t,low);c.restore();
+     c.save();c.translate(x,y);c.rotate(-.39);Aircraft.draw(c,variant,0,0,k*.735,.19,false,low?0:t,low);c.restore();
    }
  }
 function drone(e,g){
- const [x,y,f]=pos(e.x,e.z),elite=e.kind==='tank',dart=e.kind==='dart',boss=e.kind==='boss';
- const w=Math.min(half*.24,78*U)*(elite?1.52:boss?4.26:1);
- local(x,y,w*f/100,Math.cos((e.seed||0)+g.t*2)*.08);
- let rim='#13192f',body=e.flash&&!boss?'#fff':elite?'#ff9729':dart?'#ef42a1':boss?e.open?'#ef5232':['#5747ab','#ea503f','#208498'][g.zone]:'#6256ae';
- let shine=e.flash?'#fff':elite?'#ffef66':dart?'#ff99d1':'#b2b8ef';
- if(boss){
-  for(let d of [-1,1]){
-   local(d*41,0,1,d*.1);c.scale(d,1);
-   if(g.zone===1)c.rotate(.32*Math.sin(g.t*4));
-   if(e.open){
-     c.translate(4,-3);c.rotate(-.19);
-     poly('#ffaf29',[6,0,14,-34,29,-46,27,-32,46,-38,23,4],rim,2);
-     line('#fff3aa',15,-16,25,-38,3);
-   }
-   poly('#292644',[-25,-16,-13,-27,27,-22,43,-8,32,20,9,26,0,-3],rim,2);
-   poly(body,[-12,-24,27,-21,41,-9,33,10,6,10,-8,0]);
-   poly('#ffbc33',[13,-20,18,-19,11,8,6,9]);
-   for(let m=0;m<3;m++){
-    line(rim,16+m*6,0,13+m*6,13,5);
-    line('#ff415d',16+m*6,1,14+m*6,9,2);
-   }
-   oval('#302452',-1,-7,12,13,rim,1.5);
-   oval('#ff4551',-1,-7,8,9);oval('#ffefb8',-1,-7,4,5);
-   c.restore();
-  }
- }
- for(let d of [-1,1]){
-  c.save();c.scale(d,1);
-  let tip=dart?33:elite?6:20;
-  poly('#292846',[6,-18,31,-20,52,tip,46,tip+8,25,13,4,16],rim,2);
-  poly(body,[8,-18,30,-19,50,tip,29,5,6,9]);
-  poly(shine,[11,-18,31,-20,47,tip-4,26,-12]);
-  poly('#ff6553',[31,-2,47,tip-2,46,tip+3,32,7]);
-  poly(rim,[13,-25,23,-23,25,17,17,24,11,16]);
-  poly('#ff3449',[15,-15,21,-14,21,13,17,17,14,13]);
-  line('#ffca5f',17,-10,18,9,2.7);c.restore();
- }
- poly(body,[-18,-13,-10,-24,10,-24,18,-13,15,15,0,29,-15,15],rim,2.5);
- poly(shine,[-16,-11,-9,-22,9,-22,15,-11,0,-15]);
- poly('#292340',[-17,-6,0,-1,17,-6,14,12,0,20,-14,12]);
- poly('#ff4259',[-14,0,0,5,14,0,9,9,0,12,-9,9]);
- oval('#ffeda9',0,7,5,3);
- if(boss){
-  let lock=Math.abs(g.x-e.x)<(e.open?.29:.23);
-  if(e.open){
-   oval('#ff6425b3',0,4,16,16,'#fff0aa',1.6);
-   arc(0,4,18,2*g.t,2*g.t+4.3,'#fffedf',1.3);
-   arc(0,4,21,-2*g.t,3-2*g.t,'#ffca3a',1.2);
-  }
-  c.translate(0,4);c.rotate(g.t*(e.open?3.2:1.6));
-  oval(lock?'#fff68b':'#f04b36',0,0,8,8,'#fff4b1',1.2);
-  oval('#fff',0,0,4);
-  for(let j=0;j<4;j++){c.rotate(Math.PI/2);line('#fff578',0,10,0,16,1.8)}
- }
- c.restore();
- if(!boss&&(elite||e.hp<e.max)){
-  let l=w*f*.68;line(rim,x-l/2,y-w*f*.36,x+l/2,y-w*f*.36,5);line('#ffb329',x-l/2,y-w*f*.36,x+l*(e.hp/e.max-.5),y-w*f*.36,3);
- }
+  const [x,y,f]=pos(e.x,e.z),boss=e.kind==='boss';
+  const w=boss?Math.min(half*1.55,670*U)*f:Math.min(half*.282,125*U)*(e.kind==='tank'?1.52:1)*Math.pow(f,.69);
+  const fading=!boss&&(e.z>1.02||e.z<-.085);
+  if(fading){c.save();c.globalAlpha=clamp(Math.min((1.15-e.z)/.13,(e.z+.14)/.055),0,1)}
+  // 弹着时机体后坐，母舰只做很小的震颤，以免弱点位置跳动。
+  const recoil=e.flash>0&&Art.canShake(low)?(e.flash/.075)**2*w*(boss?.009:.09):0;
+  FoeArt.draw(c,e,g,x,y-recoil,w,low);
+  if(fading)c.restore();
 }
  function missile(q){
    const [x,y,f]=pos(q.x,q.z),[a,b]=pos(q.x-q.dx*.034,q.z-.034);
    const col=q.wing?model.jet:model.aura,core=q.wing?'#dbffff':model.core;
-   const r=Math.max(.72,U*f)*(q.wing?2.7:q.hot?6.4:5.2),turn=Math.atan2(x-a,b-y);
+   const r=Math.max(.72,U*f)*(q.wing?2.7:q.hot?7.4:6.1),turn=Math.atan2(x-a,b-y);
    if(!low){
      let X=x,Y=y;
      for(const p of q.tail){
-       const k=1-clamp((q.z-p.z)/(q.wing?.117:.206),0,1);if(!k)break;
+       const k=1-clamp((q.z-p.z)/(q.wing?.16:.24),0,1);if(!k)break;
        const [A,B]=pos(p.x,p.z);
-       line(col+'40',X,Y,A,B,r*k*3.8);line(col+'b7',X,Y,A,B,r*k*1.65);line(core,X,Y,A,B,r*k*.7);
+       line(col+'40',X,Y,A,B,r*k*4.8);line(col+'b7',X,Y,A,B,r*k*2.1);line(core,X,Y,A,B,r*k*.94);
        X=A;Y=B;
      }
-     light(x,y,r*(q.hot?6:4),col+'ec');
+     if(!q.wing){
+       // 主炮的第二道光迹顺着已走过的弹道弯曲，不会指向错误的目标。
+       let lastX=x,lastY=y,mirror=x,j=0;
+       for(const p of q.tail){
+         const k=1-clamp((q.z-p.z)/.18,0,1);if(k<=0)break;
+         const [tx,ty]=pos(p.x,p.z);j++;
+         const bend=r*(variant===0?(j%2?1.18:-1.18)*k:
+           variant===1?Math.sin(j*.81+t*13)*2:
+           variant===2?Math.cos(j*1.2+t*20)*1.72:
+           variant===4?1.66*k:variant===5?Math.sin(j*.74+t*10)*2.36*k:
+           (j%2?-1:1)*(1.7+.49*Math.cos(t*31+j)));
+         line(col+'62',lastX,lastY,tx+bend,ty,r*1.52*k);
+         line(core,lastX,lastY,tx+bend,ty,r*.39*k);
+         if(variant===4||variant===5){
+           line(core,mirror,lastY,tx-bend,ty,r*.42*k);
+           mirror=tx-bend;
+         }
+         if(variant===1&&j%2){
+           const u=r*.69*k,px=tx+bend;
+           poly(white,[px-u,ty,px,ty-2*u,px+u,ty,px,ty+2*u]);
+         }
+         lastX=tx+bend;lastY=ty;
+       }
+       Art.halo(c,x,y,5*r,r*.78,core);
+     }
+     light(x,y,r*(q.hot?7.5:5.2),col+'ec');
    }
    local(x,y,r,turn);
    if(q.wing){
@@ -231,6 +273,16 @@ function drone(e,g){
    }else if(variant===2){
      oval('#0a62ea',0,0,1.54,1.54,core,.37);oval(core,0,0,1.11);oval(white,-.25,-.21,.82);
      c.rotate(-.49);oval('transparent',0,0,2.05,.9,'#dcffff',.24);arc(0,0,2.12,t*13,t*13+2,'#ffdd58',.37);
+   }else if(variant===4){
+     poly('#3771ff',[0,-3.35,-1.35,.6,0,2.8,1.35,.6],core,.24);
+     poly(white,[0,-3.25,-.67,.6,0,2.7,.49,.5]);
+     for(const d of [-1,1])poly(core,[d*.7,.8,d*2,-.35,d*1.35,2.3]);
+   }else if(variant===5){
+     for(const d of [-1,1]){
+       poly('#ff3548',[0,-1.2,d*2.45,1,d*1.24,.78,d*1.73,2.69,0,1.8],core,.22);
+       line(core,d*.55,.09,d*1.6,1.8,.35);
+     }
+     oval(core,0,0,.95,2.34);oval(white,0,.08,.56,1.74);
    }else{
      poly('#42ffba',[0,-2.25,-1.7,1,.1,.3,-.43,2.55,1.6,1],core,.25);
      const d=Math.sin(t*36+q.z*9)*1.46;
@@ -241,9 +293,15 @@ function drone(e,g){
    c.restore();
  }
  function impact(e){
-   const [a,b,f]=pos(e.x,e.z),life=e.age/.16,r=U*f*(e.wing?12:e.weak?32:20);
+   const [a,b,f]=pos(e.x,e.z),life=e.age/.16,r=U*f*(e.wing?15:e.weak?39:27);
    c.save();c.globalAlpha=1-life;
-   if(!low)light(a,b,r*1.5,model.aura+'cb');
+   if(!low){
+     light(a,b,r*1.5,model.aura+'cb');
+     if(!e.wing){
+       const ring=r*(.48+1.18*life);
+       oval('transparent',a,b,ring,ring*.67,e.weak?'#ffe26d':model.core,2*U*(1-life));
+     }
+   }
    local(a,b,r*(.4+life),e.x*41);
    poly(white,[0,-1,.13,-.11,.75,0,.13,.11,0,1,-.13,.11,-.75,0,-.13,-.11]);
    if(!low)for(let j=0;j<5;j++){c.rotate(tau/5);line(model.core,.48,0,1.26,0,.09)}
@@ -253,7 +311,10 @@ function drone(e,g){
    const [a,b,f]=pos(e.x,e.z),life=e.age/(e.big?1.2:.42),r=(e.big?220:55)*U*f;
    c.save();c.globalAlpha=1-life;
    if(!low){
-     light(a,b,r*(1-life*.43),'#ff9c25df');
+     c.save();c.globalCompositeOperation='lighter';
+     Art.halo(c,a,b,r*1.26,r*1.17,'#ff712a');
+     Art.halo(c,a,b,r*(2-life),r*.18,'#ffce66');
+     c.restore();
      const n=e.big?32:9;
      for(let j=0;j<n;j++){
        const q=j*2.4+e.x*16,L=(.55+.66*(j%5)/4)*r*Math.sqrt(life),dx=L*Math.sin(q),dy=L*Math.cos(q);
@@ -262,6 +323,12 @@ function drone(e,g){
    }
    const shock=r*(.12+.91*Math.sqrt(life));
    oval('#ff8d301f',a,b,shock,shock*.83,'#ffeb86',Math.max(1,4*U*(1-life)));
+   if(!low){
+     const star=r*(1-life)*.85;
+     local(a,b,star,e.x+life*.68);
+     poly('#fff7ce',[0,-1,.16,-.19,.86,-.47,.37,.04,1,.19,.22,.2,0,1,-.15,.25,-.62,.69,-.29,.06,-1,-.22,-.14,-.16]);
+     c.restore();
+   }
    for(let i=0;i<(low?4:e.big?32:11);i++){
     const angle=i*2.4,d=(.2+.69*(i%5)/4)*r*Math.sqrt(life);
     oval(['#ff8028','#fffec9','#ffbd26'][i%3],a+d*Math.cos(angle),b+d*Math.sin(angle),r*(.074+.045*(i%4))*(1-life));
@@ -286,34 +353,34 @@ function drone(e,g){
    label('影子',x,y-r-Math.max(8,9*U),Math.max(11,14*U),ink,'#063058',Math.max(3,4*U));
    c.restore();
  }
+ const hit=g.phase==='running'&&!g.exit?g.flash/.32:0;
+ if(hit)Art.shake(c,W,H,hit,low,g.hitSide);
+ else if(g.exit&&g.defeated)Art.shake(c,W,H,1-(g.outroMs||0)/400,low,1,.57);
  runway();
  if(show){showcase();c.restore();return}
  if(ghost)drawGhost();
- for(const h of g.hazards){
-  const l=clamp(h.x-h.r,-1,1),r=clamp(h.x+h.r,-1,1);
-  strip(l,r,-.14,.85,h.done?'#ffbd9aec':grad(topY,H*.7,'#ff38514b','#ff184dbb','#fa0726bd'));
-  for(let a of [l,r])strip(a-.006,a+.006,-.14,.85,h.done?'white':'#ff6759');
-  strip(l,r,-.14,.85-.99*h.t/h.life,'#ff4b5266');
- }
+ for(const h of g.hazards)warning(h);
  for(const q of g.shots)missile(q);
  if(g.boss?.hp>0&&!g.exit)drone(g.boss,g);
  for(const e of g.foes)if(e.z<1.15)drone(e,g);
  for(const [u,v] of Flight.slots.slice(0,g.wing)){
    const [a,b]=pos(g.x+u,v);
-   Aircraft.draw(c,variant,a,b,size*(preview?.347:.388),g.tilt,g.over,t+u,low,true);
+   // 僚机视觉中心略靠后，炮口保留在实际发射坐标上。
+   Aircraft.draw(c,variant,a,b+size*(preview?14:19),size*(preview?.302:.334),g.tilt,g.over,t+u,low,true);
  }
  const [x,y]=pos(g.x,0);
  if(g.safe>.04){
-   const a=size*59,b=size*52;oval('#99eaff27',x,y,a,b,'#a8ffffda',1.55*U);
+   const a=size*82,b=size*61;oval('#99eaff27',x,y,a,b,'#a8ffffda',1.55*U);
    if(!low)for(let j=0;j<3;j++){
      c.save();c.translate(x,y);c.scale(1,b/a);arc(0,0,a+3,j*tau/3+t*3,j*tau/3+t*3+.8,model.jet,2.2*U);c.restore();
    }
  }
+ const flash=g.muzzle;
+ c.save();
+ Art.recoil(c,x,y,size*74,hit,g.hitSide,low,.82);
+ if(Art.canShake(low))c.translate(0,flash**2*size*(g.twin?3.5:2.5));
  Aircraft.draw(c,variant,x,y,size,g.tilt,g.over,t,low);
- if(!preview)oval('#ffec3c',x,y,4.05*U,4.05*U,'#7e1c18',1.55*U);
- if(!low&&g.fire>0){
-   const flash=clamp(1-((g.over?.1:.155)-g.fire)/.073,0,1);
-   if(flash>0){
+ if(!low&&flash>0){
     const yy=y+model.nose*size;
     for(const side of g.twin?[-1,1]:[0]){
      const xx=x+size*(side*10-g.tilt*model.nose*.17);
@@ -321,7 +388,10 @@ function drone(e,g){
      line(model.core,xx-size*6*flash,yy,xx+size*6*flash,yy,1.6*U);
      oval(white,xx,yy,flash*2.6*size,flash*4*size);
     }
-   }
+ }
+ c.restore();
+ if(!preview){
+   oval('#ffcd10',x,y,5.2*U,5.2*U,'#421531',2.3*U);oval('#ffff75',x,y,3.3*U,3.3*U);
  }
  for(const e of g.impacts)impact(e);
  for(const e of g.bursts)explosion(e);
@@ -336,13 +406,13 @@ function drone(e,g){
   }
   c.restore();
  }
- if(g.flash>0){
+ if(hit){
+  c.save();c.globalAlpha=hit;
   const p=c.createRadialGradient(W/2,H/2,H*.2,W/2,H/2,Math.max(W,H)*.6);
-  p.addColorStop(0,'#ff002200');p.addColorStop(1,'#ff224479');c.fillStyle=p;c.fillRect(0,0,W,H);
+  p.addColorStop(0,'#ff002200');p.addColorStop(1,'#ff22449f');c.fillStyle=p;c.fillRect(0,0,W,H);c.restore();
+  Art.impact(c,x,y,78*size,hit,'flight',low);
  }
- for(const h of g.hazards)if(h.t>0){
-   const [a,b]=pos(clamp(h.x,-.64,.64),.14);label('! '+h.t.toFixed(1),a,b,Math.max(15,22*U),white,'#900423',5);
- }
+ for(const h of g.hazards)if(h.t>0)countdown(h);
  if(g.phase==='question'||g.phase==='feedback'){c.fillStyle='#01194059';c.fillRect(0,0,W,H)}
  c.restore();
 }

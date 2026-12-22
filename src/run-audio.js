@@ -1,7 +1,7 @@
 /* 海岛跑酷 · 步态、滑步、碎片连音与冲刺。每位选手独立控制自己的跑动声。 */
 (function(){
 'use strict';
-const lengths={start:1.02,wind:.85,foot0:.14,foot1:.15,foot2:.17,foot3:.15,slide:.26,
+const lengths={start:1.02,wind:.85,foot0:.14,foot1:.15,foot2:.17,foot3:.15,foot4:.16,foot5:.15,slide:.26,graze:.19,
   crystal:.34,ready:.62,crash:.56,dash:.94,bolt:1.12,gate:.42,right:.58,wrong:.38,exclude:.17,finish:1.54};
 function render(key,{chirp,rush,chime}){
   switch(key){
@@ -11,7 +11,7 @@ function render(key,{chirp,rush,chime}){
       [392,523,784,1047].forEach((f,i)=>chime(.18+i*.075,.57,f,.104));break;
     case 'wind':
       rush(0,lengths.wind,490,490,.82);rush(0,lengths.wind,2150,2150,.16);break;
-    // 赤尾鞋底的闷响、露露的轻弹、栗丸的水花和沧浪的电弧。
+    // 赤尾鞋底的闷响、露露的轻弹、栗丸的水花、沧浪的电弧、霜牙的冰晶与绯羽的振翅。
     case 'foot0':
       chirp(0,.116,225,65,.191,4.5,.002,.18);rush(0,.078,2400,420,.24);rush(.025,.11,1200,210,.16);break;
     case 'foot1':
@@ -23,6 +23,12 @@ function render(key,{chirp,rush,chime}){
     case 'foot3':
       chirp(0,.132,202,75,.155,4,.003,.84);chirp(.006,.064,810,231,.043,4,.002,1.43);
       rush(.002,.103,3300,260,.214);break;
+    case 'foot4':
+      chirp(0,.124,192,56,.186,4,.002,.21);rush(0,.086,3600,650,.19);
+      chime(.01,.14,1320,.028);chime(.018,.11,1980,.014);break;
+    case 'foot5':
+      chirp(0,.112,261,79,.163,4,.002,.32);rush(0,.079,1700,320,.194);
+      rush(.026,.109,3430,650,.145,3.2,.012);break;
     case 'slide':
       rush(0,.23,750,5400,.43,3.8,.052);rush(.043,.21,3100,202,.37,3,.019);
       chirp(.01,.19,532,117,.073,3.4,.032,.64);break;
@@ -31,7 +37,10 @@ function render(key,{chirp,rush,chime}){
     case 'ready':
       chirp(0,.25,220,880,.094,3,.022,.42);
       [784,1047,1568].forEach((f,i)=>chime(.05+i*.079,.39,f,.107));break;
+    case 'graze':
+      rush(0,.16,5100,620,.36,3,.01);chirp(0,.12,1280,370,.065,3,.003);break;
     case 'crash':
+      chirp(0,.12,153,42,.26,5,.001);rush(0,.074,6800,1560,.28);
       rush(0,.42,3400,140,.53,4.8);chirp(0,.37,214,43,.32,4.2,.002,.72);
       for(const at of [.026,.092,.163]){rush(at,.149,5100,710,.185);chirp(at,.18,810-at*2600,109,.073,4.6,.002,1.28)}
       chirp(.09,.44,137,52,.127,3.8,.015);break;
@@ -56,7 +65,7 @@ function render(key,{chirp,rush,chime}){
       [392,523,659,784,1047,1568].forEach((f,i)=>{const t=.063+i*.095;chime(t,.81,f,.126);chime(t,.96,f/2,.095)});break;
   }
 }
-const notes=[1,9/8,5/4,3/2,2],tone=[1,1.14,.92,1.07];
+const notes=[1,9/8,5/4,3/2,2],tone=[1,1.14,.92,1.07,.96,1.1];
 function create(ctx){
   const bank=SoundBank.create(ctx,lengths,render,'wind'),channels=[];
   function stop(){bank.stop();channels.length=0}
@@ -64,7 +73,7 @@ function create(ctx){
     stop();
     if(action)bank.play(action===2?'bolt':'dash',.81,0,0,tone[variant]);
     else bank.play('slide',.45,.35,0,tone[variant]);
-    for(let j=0;j<4;j++)bank.play('foot'+variant,action?.43:.72,j%2?-.26:.26,.088+j*(action?.204:.274),j%2?.96:1.04);
+    for(let j=0;j<4;j++)bank.play('foot'+variant,action?.43:.72,j%2?-.26:.26,.088+j*(action?.154:.201),j%2?.96:1.04);
   }
   function update(s,variant,seat){
     const duel=seat!=null,index=seat??0;
@@ -97,12 +106,13 @@ function create(ctx){
         track.lastTurn=now;
         const dir=Math.sign(s.lean)||lane;
         const v=play('slide',.75,-dir*.43,0,tone[variant]);
-        v?.stereo?.pan.linearRampToValueAtTime((side+dir*spread*.92)*.58,now+.14);
+        v?.stereo?.pan.linearRampToValueAtTime((side+dir*spread*.92)*.58,now+.115);
       }else if(e==='coin'){
         track.note=s.elapsedMs-track.lastCoin<470?(track.note+1)%notes.length:0;track.lastCoin=s.elapsedMs;
         play('crystal',.64,lane*.56,0,notes[track.note]);
         if(Math.floor(s.energy/20)>Math.floor(track.energy/20))play('ready',.76,0,.089);
-      }else if(e==='hit')play('crash',.84,lane*.46,0,tone[variant]);
+      }else if(e==='graze')play('graze',.62,s.grazeSide*.75,0,tone[variant]);
+      else if(e==='hit')play('crash',.84,lane*.46,0,tone[variant]);
       else if(e==='boost')play('dash',.86,lane*.33,0,tone[variant]);
       else if(e==='resume'&&s.attempts.at(-1)?.ok)play(s.attempts.at(-1).quick?'bolt':'dash',.87,lane*.33,0,tone[variant]);
     }
@@ -112,7 +122,7 @@ function create(ctx){
     stop();bank.play('start',.86);
     // 风声在跑动的首帧播放，计时前先生成，分屏共用同一缓冲区。
     bank.prepare('wind');
-    bank.warm(['crystal','slide','crash','gate','bolt','dash','right','wrong','ready','finish']);
+    bank.warm(['crystal','slide','crash','graze','gate','bolt','dash','right','wrong','ready','finish']);
   }
   return {update,stop,sample,launch,finish(){stop();bank.play('finish',.88)}};
 }

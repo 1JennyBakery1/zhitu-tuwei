@@ -7,7 +7,7 @@ function runLine(s,style){
   let lane=s.laneTarget;
   if(o&&o.z-s.z<19&&o.lanes.includes(lane))lane=o.free;
   else if(style==='perfect'&&c&&c.z-s.z<14&&(!o||o.z>=c.z))lane=c.lane;
-  if(lane!==s.laneTarget&&s.turn>=.15)Run.move(s,Math.sign(lane-s.laneTarget));
+  if(lane!==s.laneTarget&&s.turn>=Run.TURN_SECONDS)Run.move(s,Math.sign(lane-s.laneTarget));
   if(s.energy>=20)Run.boost(s);
 }
 function flyLine(s,style){

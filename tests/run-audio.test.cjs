@@ -22,8 +22,8 @@ test('起跑只播放开场音，先生成风声，延后预热拾取和冲刺�
   assert.ok(pending.includes('crystal')&&pending.includes('dash')&&!pending.includes('wind'));
   const s=runner();fx.update(s,0);fx.update(s,0);assert.equal(active('wind').length,1);
 });
-test('跑酷每次落脚只响一次，脚步左右交替，四个角色使用各自的音色',()=>{
-  for(let variant=0;variant<4;variant++){
+test('跑酷每次落脚只响一次，脚步左右交替，六个角色使用各自的音色',()=>{
+  for(let variant=0;variant<6;variant++){
     const {fx,active}=setup(),s=runner();
     for(const step of [0,.5,1,1.2,1.9,2,2.2]){s.step=step*Math.PI;fx.update(s,variant)}
     const feet=active('foot'+variant);

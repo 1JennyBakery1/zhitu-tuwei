@@ -6,7 +6,13 @@
   else root.Run=api;
 })(globalThis,function(courses,Stages){
   'use strict';
-  const QUICK_SECONDS=3;
+  const QUICK_SECONDS=3,TURN_SECONDS=.115;
+  const strideRate=(pace,rush)=>(14+4.3*rush)*Math.sqrt(pace);
+  // 冲刺快结束时只计入剩下的加速距离，避免警示在减速的一帧突然消失。
+  function travel(s,dt){
+    const fast=Math.min(s.boost,dt);
+    return Stages.runSpeed(s.pace)*(dt-fast)+Stages.runSpeed(s.pace,1)*fast;
+  }
   const lanes=[-2.7,0,2.7], tempos=[.72,1,1.4];
   const first=[
     ['晴海栈桥','数学','入门',[
@@ -26,12 +32,15 @@
       ['把正在响的闹钟放入玻璃罩，逐渐抽走空气，会怎样？','声音变响|声音不变|音调变高|声音变弱',3,'声音的传播需要介质，空气越来越少，传出的声音就会减弱。']]]
   ].map(([title,subject,difficulty,items],theme)=>({id:'air'+theme,title,subject,difficulty,theme,builtin:true,questions:items.map(([prompt,opts,correctIndex,explanation],i)=>({id:theme+'-'+i,prompt,options:opts.split('|'),correctIndex,explanation}))}));
   const packs=Stages.organize(first.concat(courses));
-  // 每组八排各出现一次。只按关卡与排号轮换，重开、双人和影子使用相同布置。
-  const obstaclesByType=['crab','grid','crate','drone','cones','mine','barrier','wheel'];
+  // 十六排一个循环。图鉴和关卡共用同一份名录，双人、重开和影子用同一布局。
+  const hazards=[['shark','破浪机鲨'],['grid','高压电网'],['squid','霓虹章鱼'],['wheel','滚轮'],
+    ['frost','冰晶簇'],['drone','巡逻无人机'],['magma','熔岩弹'],['crab','机械蟹'],
+    ['tesla','雷暴塔'],['barrier','路障'],['puffer','刺豚球'],['crate','货箱'],
+    ['blade','磁力旋刃'],['cones','路锥组'],['train','重装车头'],['mine','浮雷']];
   function obstacleType(row,seed){
-    const round=Math.floor(row/8),stride=[1,5,3,7][(seed+round)%4];
-    // 每轮起点只偏移偶数格，上一轮末项与下一轮首项必定不同。
-    return obstaclesByType[(seed*3+round*2+row*stride)%8];
+    // 奇数步长遍历 16 个位置。下一组起点只偏移偶数格，跨组也不会连排。
+    const round=Math.floor(row/hazards.length),stride=[1,5,3,7,11,9,13,15][(seed+round)%8];
+    return hazards[(seed*3+round*2+row*stride)%hazards.length][0];
   }
   // 赛道由连续的安全路线生成。相邻两个碎片串至多相差一条道，门后至少留 24 米。
   function makeLevel(pack,player=0){
@@ -44,12 +53,14 @@
     const mirror=(seed+Math.floor(seed/8))%2?-1:1;
     let free=1,previousWide=false,previousZ=0,branch=Math.floor(seed/8),turnBudget=0,wideBudget=0;
     function segment(start,end,index,section,last){
-      const len=end-start,approach=start?24:22,buffer=last?14:17;
-      const spacing=retry?25:26-section*2-tier*1.5;
-      const rows=Math.max(1,1+Math.floor((len-approach-buffer)/spacing));
-      const step=(len-approach-buffer)/Math.max(1,rows-1);
-      for(let j=0;j<rows;j++){
-        const k=obstacles.length,z=start+approach+Math.round(step*j);
+      const approach=start?24:18,room=end-start-approach-(last?14:17);
+      // 短间隔接长间隔，门前收束。整段取最近的排数，避免尾数摊成一大段空路。
+      const spacing=retry?25:23.5-section*1.4-tier;
+      const gaps=Math.max(0,Math.min(Math.floor(room/19),Math.round(room/spacing)));
+      const step=room/Math.max(1,gaps),swing=Math.max(0,Math.min(3,Math.floor(step)-19,29-Math.ceil(step)));
+      for(let j=0;j<=gaps;j++){
+        const beat=j<gaps&&j%2?swing*(index%2?1:-1):0;
+        const k=obstacles.length,z=start+approach+Math.round(step*j)+beat;
         const was=free;
         if(k>1)turnBudget+=.29+.064*stage+.088*section;
         if(k===1||turnBudget>=1){
@@ -86,7 +97,7 @@
       quizPoints:0,gate:0,attempts:[],events:[],early:false};
   }
   function start(level,tempo=1,pace=1.25){
-    return {...round(level,tempo),pace,z:0,playerX:0,laneTarget:1,fromX:0,turn:.15,lean:0,step:0,
+    return {...round(level,tempo),pace,z:0,playerX:0,laneTarget:1,fromX:0,turn:TURN_SECONDS,lean:0,step:0,actionTime:0,dodge:null,graze:0,contact:null,
       chips:0,invulnerable:0,boost:0,rush:0,pulse:0,quick:0,pickup:0,stun:0,
       ob:0,coin:0,taken:new Set(),trail:[[0,0,0]],nextSample:120};
   }
@@ -94,6 +105,11 @@
     if(s.phase!=='running')return;
     let target=Math.max(0,Math.min(2,s.laneTarget+dir));
     if(target===s.laneTarget)return;
+    const row=s.level.obstacles[s.ob];
+    // 仅在最后 0.32 秒离开被挡的车道时产生擦身反馈。
+    if(row&&row.lanes.includes(s.laneTarget)&&!row.lanes.includes(target)&&row.z-s.z<travel(s,.32)){
+      s.dodge={row,side:-dir};
+    }else s.dodge=null;
     s.laneTarget=target;s.fromX=s.playerX;s.turn=0;s.lean=.38*dir;s.events.push('turn');
   }
   function sprint(s,seconds,quick){
@@ -115,7 +131,7 @@
     if(ok){
       points=Math.round((100+Math.min(s.combo,2)*25)*(s.quizLimit?.6+.4*s.left/s.quizLimit:1));
       s.combo++;s.correct++;s.penalty-=1000;s.quizPoints+=points;
-      if(!s.flight){seconds=[2.6,3.1,3.6][Math.min(2,s.combo-1)];sprint(s,seconds,quick)}
+      if(!s.flight&&!s.dive){seconds=[2.6,3.1,3.6][Math.min(2,s.combo-1)];sprint(s,seconds,quick)}
     }else if(reason!=='skip'){s.penalty+=2000;s.combo=0}
     Stages.answerCredit(s,ok);
     s.attempts.push({question:q,index,ok,quick,seconds,points,reason,spent,removed:s.removed.slice()});
@@ -135,7 +151,7 @@
   function finish(s,early=true){
     if(s.phase==='done')return;
     s.phase='done';s.early=early;s.events.push('finish');
-    if(!s.flight&&s.trail)recordRun(s);
+    if(!s.flight&&!s.dive&&s.trail)recordRun(s);
   }
   function tickQuiz(s,dt){
     if(s.phase==='feedback'){
@@ -156,17 +172,19 @@
       return;
     }
     const l=s.level;
-    s.turn=Math.min(.15,s.turn+dt);let t=s.turn/.15;
+    s.actionTime+=dt;s.graze=Math.max(0,s.graze-dt);
+    s.turn=Math.min(TURN_SECONDS,s.turn+dt);const t=s.turn/TURN_SECONDS;
     s.playerX=s.fromX+(lanes[s.laneTarget]-s.fromX)*t*t*(3-2*t);
     s.lean=t<1?Math.sign(lanes[s.laneTarget]-s.fromX)*(.38+.62*Math.sin(Math.PI*t)):s.lean*Math.exp(-dt*12);
     s.invulnerable=Math.max(0,s.invulnerable-dt);s.stun=Math.max(0,s.stun-dt);
-    const fastTime=Math.min(s.boost,dt);
+    const distance=travel(s,dt);
     s.boost=Math.max(0,s.boost-dt);if(s.boost<1e-7)s.boost=0;
     s.rush+=((s.boost>0?1:0)-s.rush)*(1-Math.exp(-dt*(s.boost?18:10)));
     s.quick=Math.min(s.boost,Math.max(0,s.quick-dt));s.pulse=Math.max(0,s.pulse-dt*1.85);s.pickup=Math.max(0,s.pickup-dt*3.5);
-    s.step+=dt*(10.3+3.45*s.rush)*Math.sqrt(s.pace)*(1-.4*s.stun/.43);
+    // 碰撞瞬间压低步频，位移和换道继续响应。
+    s.step+=dt*strideRate(s.pace,s.rush)*(1-.96*(s.stun/.43)**3);
     const ahead=l.gates[s.gate]?.z??l.finishZ;
-    s.z=Math.min(ahead,s.z+s.pace*(9.2*dt+3.9*fastTime));
+    s.z=Math.min(ahead,s.z+distance);
     while(s.coin<l.chips.length&&l.chips[s.coin].z<=s.z){
       const i=s.coin++;if(l.chips[i].lane===s.laneTarget){s.taken.add(i);Stages.credit(s,'chips');s.pickup=1;s.chips++;s.energy=Math.min(60,s.energy+1);s.events.push('coin')}
     }
@@ -174,7 +192,14 @@
       const o=l.obstacles[s.ob++];
       const blocked=o.lanes.includes(s.laneTarget);
       s.streak=blocked?0:s.streak+1;Stages.credit(s,'clean',s.streak);
-      if(!s.invulnerable&&blocked){s.penalty+=1800;s.hits++;s.invulnerable=1.05;s.stun=.43;s.events.push('hit')}
+      if(blocked){
+        const side=Math.sign(s.playerX-lanes[s.laneTarget])||Math.sign(1-s.laneTarget)||(s.ob%2?1:-1);
+        s.contact={row:o,lane:s.laneTarget,side,at:s.actionTime};
+        if(!s.invulnerable){s.penalty+=1800;s.hits++;s.invulnerable=1.05;s.stun=.43;s.events.push('hit')}
+      }else if(s.dodge?.row===o&&!s.invulnerable){
+        s.graze=.23;s.grazeSide=s.dodge.side;s.events.push('graze');
+      }
+      s.dodge=null;
     }
     if(s.z>=ahead){if(s.gate<l.gates.length)enterQuiz(s);else finish(s,false)}
     if(s.phase==='question'||s.phase!=='done'&&s.elapsedMs>=s.nextSample)recordRun(s);
@@ -183,7 +208,7 @@
   function result(s){
     const n=s.attempts.filter(a=>a.reason!=='skip').length;
     const ratio=n?s.correct/n:0,ms=time(s),extra=Math.max(0,n-2);
-    const target=n<3||s.level.plan.retry?Math.round(1000*(s.level.finishZ/(9.2*s.pace)+9*n)):60000+extra*18000;
+    const target=n<3||s.level.plan.retry?Math.round(1000*(s.level.finishZ/Stages.runSpeed(s.pace)+9*n)):60000+extra*18000;
     const bonus=s.early||!n?0:Math.max(0,Math.floor((target-ms)/100));
     const points=s.quizPoints+10*s.chips+bonus;
     const grade=s.early?'—':ratio===1&&n===s.level.gates.length&&ms<=sLimitMs(n)?'S':ratio>=.5&&ms<=75000+(n-2)*17000?'A':s.correct>=1||s.chips>=10?'B':'C';
@@ -191,7 +216,7 @@
     if(!s.early){if(ratio===1&&n===s.level.gates.length)badges.push('全对通关');if(!s.hits)badges.push('零碰撞');if(s.chips>=s.level.chips.length*.8)badges.push('碎片达人')}
     return {...Stages.summary(s),n,correct:s.correct,ms,grade,points,ratio,bonus,badges,hits:s.hits,chips:s.chips,early:s.early};
   }
-  // 两种玩法都记录时间和两个连续量。跑酷对应里程、横坐标，飞行对应横坐标、倾角。
+  // 轨迹记录时间和两个连续量。跑酷为里程与横坐标，飞行为横坐标与倾角，下潜为横坐标与朝向。
   function sampleAt(trail,t){
     if(!trail?.length||t>trail.at(-1)[0])return null;
     let a=0,b=trail.length-1;while(b-a>1){const m=(a+b)>>1;if(trail[m][0]<=t)a=m;else b=m}
@@ -201,5 +226,5 @@
   function ghostAt(trail,t){
     const p=sampleAt(trail,t);return p&&{z:p[0],x:p[1]};
   }
-  return {QUICK_SECONDS,sLimitMs,Stages,packs,lanes,makeLevel,round,start,move,boost,enterQuiz,tickQuiz,answer,exclude,tick,result,time,finish,sampleAt,ghostAt};
+  return {QUICK_SECONDS,TURN_SECONDS,strideRate,travel,sLimitMs,Stages,packs,lanes,hazards,makeLevel,round,start,move,boost,enterQuiz,tickQuiz,answer,exclude,tick,result,time,finish,sampleAt,ghostAt};
 });

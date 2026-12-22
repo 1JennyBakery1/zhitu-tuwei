@@ -1,9 +1,11 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict');
 const Run=require('../src/game-logic.js');
-const types=new Set(['crab','grid','crate','drone','cones','mine','barrier','wheel']);
+const types=new Set(['crab','grid','crate','drone','cones','mine','barrier','wheel',
+  'shark','squid','frost','magma','tesla','puffer','blade','train']);
 
-test('每八排障碍各出现一次，跨组不连排。不同选手和重开沿用同一布局',()=>{
+test('每十六排障碍各出现一次，跨组不连排。不同选手和重开沿用同一布局',()=>{
+  assert.deepEqual(new Set(Run.hazards.map(([id])=>id)),types);
   for(const base of Run.packs)for(const goal of [4,8,12,0]){
     const pack=Run.Stages.prepare(base,{goal}),level=Run.makeLevel(pack),rows=level.obstacles;
     assert.deepEqual(Run.makeLevel(pack,1).obstacles,rows);
@@ -18,7 +20,7 @@ test('每八排障碍各出现一次，跨组不连排。不同选手和重开�
   }
 });
 
-test('八种障碍的占道与碰撞一致，走金色碎片路线不受罚',()=>{
+test('十六种障碍的占道与碰撞一致，走金色碎片路线不受罚',()=>{
   const level=Run.makeLevel(Run.packs[0]);
   for(const [i,o] of level.obstacles.slice(0,types.size).entries()){
     for(const lane of [0,1,2]){

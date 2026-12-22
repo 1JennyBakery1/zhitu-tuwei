@@ -1,7 +1,7 @@
 /* 飞行突围 · 战机、主炮与母舰音效。 */
 (function(){
 'use strict';
-const lengths={gun0:.21,gun1:.28,gun2:.26,gun3:.22,hit:.44,blast:.5,strike:.14,launch:1.36,
+const lengths={gun0:.21,gun1:.28,gun2:.26,gun3:.22,gun4:.26,gun5:.25,hit:.44,blast:.5,strike:.14,launch:1.36,
       ready:.52,warn:.62,boss:1.7,pulse:1.32,victory:1.48,escape:.88,air:2.0,join:.52};
 function render(key,{chirp,rush,chime}){
     switch(key){
@@ -13,7 +13,12 @@ function render(key,{chirp,rush,chime}){
         chirp(0,.23,283,54,.216,4,.003,.64);chirp(.012,.151,544,192,.092,3.6,.003,.24);rush(0,.125,1800,230,.19);break;
       case 'gun3': // 两段电弧弹响
         chirp(0,.088,1060,166,.097,3,.002,1.2);chirp(.041,.145,751,99,.084,3,.002,.55);rush(0,.076,5800,1100,.16);break;
-      case 'strike':rush(0,.1,6600,1500,.13,4);chirp(0,.11,1920,682,.036,5,.001,.68);break;
+      case 'gun4': // 冰棱破空，短暂的高频余振
+        chirp(0,.154,1050,170,.116,3,.002,.42);chirp(0,.18,320,66,.14);chime(.015,.235,1568,.038);break;
+      case 'gun5': // 双翼依次点火
+        chirp(0,.17,610,100,.152,3.5,.002,.58);rush(0,.125,4100,310,.15);
+        chirp(.038,.19,402,63,.121,3.6,.003,.36);rush(.038,.138,2100,292,.136);break;
+      case 'strike':chirp(0,.086,386,102,.11,5,.001);rush(0,.1,6600,1500,.16,4);chirp(0,.11,1920,682,.036,5,.001,.68);break;
       case 'blast':rush(0,.39,3200,175,.47,4.7);chirp(.001,.3,173,39,.22,4.6,.003,.52);rush(.045,.44,1100,160,.32);break;
       case 'hit':rush(0,.4,3400,200,.49);chirp(0,.31,420,61,.24,3.9,.002,1.3);chirp(.103,.24,170,62,.144);break;
       case 'air':rush(0,2,960,960,.89);chirp(0,2,77,77,.093,0,.11,.3);chirp(0,2,153,153,.053,0,.12);break;
@@ -46,7 +51,7 @@ function create(ctx){
     let engine=null,sequence=0;
     function stop(){bank.stop(side);last.clear();engine=null}
     function sample(i,strong=false){
-      stop();play('gun'+i,.91,-.35);play('gun'+i,.86,.35,strong?.102:.17,strong?1.16:1.035);
+      stop();play('gun'+i,.91,-.35);play('gun'+i,.86,.35,strong?.081:.125,strong?1.16:1.035);
       if(strong)play('pulse',.48,0,.21);
     }
     function update(s,i){
@@ -58,7 +63,7 @@ function create(ctx){
       if(engine){
         const turn=Math.abs(s.tilt);
         engine.amp.gain.setTargetAtTime(s.exit?0:(.074+turn*.19+(s.over?.075:0))*gain,now,.071);
-        engine.src.playbackRate.setTargetAtTime(.93+i*.04+turn*.61+(s.over?.29:0),now,.095);
+        engine.src.playbackRate.setTargetAtTime(.93+i*.04+turn*.74+(s.over?.29:0),now,.095);
         engine.stereo?.pan.setTargetAtTime(pan(s.x)*.58,now,.065);
       }
       for(const e of s.events){
@@ -73,7 +78,8 @@ function create(ctx){
           play(e,e==='blast'?.52:.54,point?.x||0,0,.91+Math.random()*.22);
         }else if(e==='resume'&&s.attempts.at(-1)?.ok)play('join',.78,s.x);
         else if((e==='pulse'||e==='comboPulse')&&!s.exit)play('pulse',.85);
-        else if(['warn','ready','boss','hit','victory','escape'].includes(e))play(e,.8);
+        else if(e==='hit')play('hit',.93,s.x);
+        else if(['warn','ready','boss','victory','escape'].includes(e))play(e,.8);
       }
     }
     return {update,stop,sample,play};

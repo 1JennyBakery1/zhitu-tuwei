@@ -34,11 +34,11 @@ test('每个障碍都有安全道，所有碎片和门的位置按距离递增',
     if(pack.questions.length>1)assert.notEqual(other.gates[0].question,l.gates[0].question);
   }
 });
-test('默认提速 25%，两种跑速都遵守所选倍率，长帧最多推进 50ms',()=>{
+test('默认跑速 17 米/秒、冲刺 24 米/秒，各档单步最多推进 50ms',()=>{
   assert.equal(state().pace,1.25);
   for(const pace of [1,1.25,1.45]){
-    const s=state(pace);Run.tick(s,30);near(s.z,.05*9.2*pace);frames(s,19);near(s.z,9.2*pace);
-    s.energy=20;assert.ok(Run.boost(s));frames(s,20);near(s.z,(9.2+13.1)*pace);near(s.boost,1);assert.ok(s.rush>.99);
+    const s=state(pace);Run.tick(s,30);near(s.z,.05*13.6*pace);frames(s,19);near(s.z,13.6*pace);
+    s.energy=20;assert.ok(Run.boost(s));frames(s,20);near(s.z,(13.6+19.2)*pace);near(s.boost,1);assert.ok(s.rush>.99);
   }
 });
 test('换道中用目标道判撞，贴近障碍时及时转向可避开，重复碰撞受无敌保护',()=>{
