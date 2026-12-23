@@ -61,6 +61,7 @@ async function check(browser,file){
   const {playedAt,...legacy}=local;
   const history=Array.from({length:30},(_,i)=>({...legacy,name:`往期选手${i+1}`,date:`2020/8/${i+1} 12:00:00`}));
   await home('banks');await upload('旧课堂包.json',JSON.stringify({kind:'knowledgeEscape.classroom',version:1,banks:[],roster:[],history}));
+  await page.locator('#content').filter({hasText:'重置该班接力轮换顺序'}).waitFor();
   await action('restore');await page.reload();await home('history');
   assert.deepEqual(await stored('history.v1'),[local,...history.slice(1).reverse()]);
   assert.deepEqual(await stored('records.v1'),best);

@@ -120,8 +120,23 @@
   function boost(s){if(s.phase==='running'&&s.energy>=20){s.energy-=20;sprint(s,2,false);s.events.push('boost');return true}return false}
   function time(s){return Math.max(0,Math.round(s.elapsedMs)+s.penalty)}
   function enterQuiz(s){s.phase='question';s.quizLimit=s.level.plan.seconds;s.left=s.quizLimit||Infinity;s.askMs=s.elapsedMs;s.removed=[];s.events.push('gate')}
+  // 每侧最多保留上一题和当前题的快照。关卡只读，轨迹和记录只从尾部追加。
+  function checkpoint(s){
+    const {level,trail,attempts,events,...state}=s;
+    return {state:structuredClone(state),count:attempts.length,size:trail.length,last:trail.at(-1)?.slice()};
+  }
+  function restoreGate(s,point){
+    const {level,trail,attempts}=s;
+    if(!point||point.count+1!==attempts.length)return false;
+    attempts.length=point.count;trail.length=point.size;
+    if(point.last)trail[point.size-1]=point.last.slice();
+    // 拖动和滑屏监听器持有 s 的引用，回到知识门时保留对象身份。
+    for(const k of Object.keys(s))delete s[k];
+    Object.assign(s,structuredClone(point.state),{level,trail,attempts,events:['gate']});
+    return true;
+  }
   function answer(s,index,reason='answer'){
-    if(s.phase!=='question')return;
+    if(s.phase!=='question'||(s.thinking>0&&reason!=='skip'))return;
     const q=s.level.gates[s.gate].question;
     if(reason==='answer' && (s.removed.includes(index)||![0,1,2,3].includes(index)))return;
     const ok=reason==='answer'&&index===q.correctIndex;
@@ -133,13 +148,30 @@
       s.combo++;s.correct++;s.penalty-=1000;s.quizPoints+=points;
       if(!s.flight&&!s.dive){seconds=[2.6,3.1,3.6][Math.min(2,s.combo-1)];sprint(s,seconds,quick)}
     }else if(reason!=='skip'){s.penalty+=2000;s.combo=0}
+    // 累计蓄能与连对分开。答错只中断连对，三次命中一定能得到奖励。
+    const surge=ok&&s.correct%3===0,streakBonus=ok&&s.combo%5===0,rewards=[];
+    if(surge){
+      if(s.flight)rewards.push('免费脉冲');
+      else if(s.dive)rewards.push('广域声呐');
+      else{sprint(s,2,true);rewards.push('超级冲刺 +2 秒')}
+    }
+    if(streakBonus){
+      if(s.flight)rewards.push('无敌火力 4 秒');
+      else if(s.dive)rewards.push('下层全程护航');
+      else{s.invulnerable=Math.max(3,s.invulnerable);rewards.push('无敌 3 秒')}
+    }
+    if(s.dive&&s.gate===s.level.gates.length-1&&rewards.length){
+      // 末层后没有下一段，未能使用的特殊奖励在鲸群出现前兑换成减时。
+      s.penalty-=rewards.length*2000;rewards.splice(0,rewards.length,`鲸歌奖励 −${rewards.length*2} 秒`);
+    }
     Stages.answerCredit(s,ok);
-    s.attempts.push({question:q,index,ok,quick,seconds,points,reason,spent,removed:s.removed.slice()});
+    s.attempts.push({question:q,index,ok,quick,seconds,points,reason,spent,removed:s.removed.slice(),
+      surge,streakBonus,rewardText:rewards.join(' · '),student:reason==='skip'?'':s.student||'',helped:!!s.helped});
     s.phase='feedback';s.hold=reason==='skip'?0:(ok?1.45:1.75)*tempos[s.tempo];
     s.events.push(reason==='skip'?'skip':ok?'right':'wrong');
   }
   function exclude(s,i){
-    if(s.phase!=='question'||s.removed.length>=2||s.removed.includes(i)||![0,1,2,3].includes(i))return;
+    if(s.phase!=='question'||s.thinking>0||s.removed.length>=2||s.removed.includes(i)||![0,1,2,3].includes(i))return;
     if(s.level.gates[s.gate].question.correctIndex===i){answer(s,i,'exclude');return}
     s.removed.push(i);s.penalty+=1000;s.events.push('exclude');
   }
@@ -226,5 +258,5 @@
   function ghostAt(trail,t){
     const p=sampleAt(trail,t);return p&&{z:p[0],x:p[1]};
   }
-  return {QUICK_SECONDS,TURN_SECONDS,strideRate,travel,sLimitMs,Stages,packs,lanes,hazards,makeLevel,round,start,move,boost,enterQuiz,tickQuiz,answer,exclude,tick,result,time,finish,sampleAt,ghostAt};
+  return {QUICK_SECONDS,TURN_SECONDS,strideRate,travel,sLimitMs,Stages,packs,lanes,hazards,makeLevel,round,start,move,boost,enterQuiz,checkpoint,restoreGate,tickQuiz,answer,exclude,tick,result,time,finish,sampleAt,ghostAt};
 });

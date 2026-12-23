@@ -81,7 +81,7 @@ function create(ctx){
     const side=duel?(index?.64:-.64):0,spread=duel?.36:1,mix=duel?.65:1;
     const lane=s.laneTarget-1,now=ctx.currentTime;
     function play(key,volume,x=0,delay=0,pitch=1){return bank.play(key,volume*mix,side+x*spread,delay,pitch,index)}
-    if(s.phase==='running'){
+    if(s.phase==='running'&&!s.handoff){
       const pan=s.playerX/2.7,fast=s.rush,wind=track.wind??=play('wind',0,pan*.5);
       if(wind&&(!track.lastMix||now-track.lastMix>=.032)){
         track.lastMix=now;

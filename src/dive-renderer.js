@@ -406,7 +406,7 @@ function render(canvas,s,variant,light,ghost){
       if(!j.taken&&v>160&&v<1128)shell(w*j.x,v,k*1.26,t);
     }
     if(s.ping>0)sonar(x,y,(1-s.ping)*710+91,s.ping**.6,s.taken);
-    if(s.shield)shield(x,y,155*k);
+    if(s.shield||s.escort)shield(x,y,155*k);
     if(ghost){
       go(0,0);c.globalAlpha=.34;
       submersible(ghost.x*w,y-100*k,size,ghost.variant,t,false,-.13,ghost.facing);back();

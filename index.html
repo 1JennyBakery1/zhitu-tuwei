@@ -2,12 +2,14 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
+<meta name="application-version" content="1.2.0">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>知途突围 · 海岛跑酷、飞行突围与深海下潜</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="src/styles.css">
 <link rel="stylesheet" href="src/dive.css">
 <link rel="stylesheet" href="src/library.css">
+<link rel="stylesheet" href="src/classroom.css">
 </head>
 <body>
 <div id="home">
@@ -16,7 +18,8 @@
   <div id="keyart" data-act="pilots" aria-hidden="true"><div class="floor"></div><img src="assets/pilot.svg" alt="" draggable="false"><img class="partner" alt="" draggable="false" hidden></div>
   <button class="changePilot" data-act="pilots"><i data-icon="swap"></i><b></b><span>换角色</span></button>
   <div class="topbar">
-    <button class="profile" data-act="roster" title="选择或随机抽取同学"><span class="portrait"></span><b id="nick">小飞行员</b><i data-icon="down"></i></button>
+    <div class="homePeople"><button class="profile" data-act="roster" title="选择或随机抽取同学"><span class="portrait"></span><b id="nick">小飞行员</b><i data-icon="down"></i></button>
+    <button class="classLaunch" data-act="classroom"><i data-icon="flag"></i>课堂挑战</button></div>
     <div class="group"><button class="iconbtn sound" title="音效" data-act="sound"></button><button class="iconbtn" title="设置" data-act="settings" data-icon="settings"></button><button class="iconbtn full" title="全屏" data-act="full" data-icon="full"></button></div>
   </div>
   <main id="hub">
@@ -60,7 +63,8 @@
     <div class="hud"><div class="stats"><div class="who"></div><strong class="clock"></strong><div class="numbers"><i data-icon="gem"></i><b class="coins">0</b><i data-icon="check"></i><b class="correct"></b></div></div>
     <div class="progress"><div class="distance"></div><div class="meter"><b></b></div><div class="mission"><span class="stars"></span><b></b></div></div>
     <div class="group"><button class="iconbtn sound" title="音效" data-act="sound"></button><button class="iconbtn" title="暂停" data-act="pause" data-icon="pause"></button></div></div>
-    <div class="effect"></div>
+    <div class="chargeLine"></div><div class="effect"></div>
+    <div class="handoff" hidden></div>
     <div class="controls">
       <button class="steer" data-drive="-1" data-icon="left" title="向左换道"></button>
       <button class="power" data-drive="0" title="使用能量加速"><span></span><i data-icon="bolt"></i><b></b></button>
@@ -96,5 +100,9 @@
 <script src="src/dive-renderer.js"></script>
 <script src="src/guide.js"></script>
 <script src="src/library.js"></script>
+<script src="src/classroom.js"></script>
+<script src="src/classroom-ui.js"></script>
+<script src="src/classroom-play.js"></script>
+<script src="src/classroom-tools.js"></script>
 <script src="src/game.js"></script>
 </body></html>

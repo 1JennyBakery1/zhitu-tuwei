@@ -1,0 +1,106 @@
+/* 课堂比赛沿用游戏的夜蓝、青色和金色，题目和名单始终用高对比度底色。 */
+.homePeople,.classLaunch,.classGo,.classGo label,.classInfo,.routeGoal label,.classPrompt,.classFinish,.classFinish>div{display:flex;align-items:center}
+.homePeople{min-width:0;gap:.76em}
+.classLaunch{min-height:2.82em;padding:0 1.04em;gap:.46em;border-radius:2em;font-size:.97em;color:#082f5b;background:linear-gradient(#9effff,#1cd9f6);box-shadow:inset 0 2px #efffff,inset 0 -3px #0699c7,0 3px #041c478f;border:1.6px solid #aaffff}
+.classLaunch .ico{stroke-width:2.4;fill:#0b44741a}
+.homePeople .profile{min-width:0}.homePeople .profile b{min-width:0}
+#sheet:has(.classLobby){width:min(92vw,880px)}
+#sheet:has(.classLobby) header,#sheet:has(.lesson) header{background:linear-gradient(110deg,#082759,#0a5594 74%,#0086ad)}
+#content:has(.classLobby){padding:1.12em 1.35em}
+.classLobby,.rosterBook,.lesson{display:grid;gap:.86em;grid-template-columns:minmax(0,1fr)}
+#content .classTop .row{flex-wrap:nowrap;max-width:100%}
+#classChoice{font-weight:800;color:#073461;padding:.44em 1.8em .44em .72em;max-width:13em;text-overflow:ellipsis}
+.classTabs{display:grid;grid-template-columns:1fr 1fr;gap:.38em;border-radius:1em;padding:.3em;background:#daeaf8}
+#content .classTabs button{font-size:1.05em;min-height:2.72em;transition:.15s;background:transparent;color:#325782}
+#content .classTabs button[aria-pressed=true]{background:linear-gradient(110deg,#092d65,#105398);color:white;box-shadow:0 2px 4px #17446c42,inset 0 1px #90daff}
+.classTabs [aria-pressed=true] .ico{color:#63fbff}
+.classInfo{gap:.5em}.classInfo b{font-size:1.08em}.classInfo p{margin-top:.18em}
+.classMap{position:relative;isolation:isolate;display:grid;grid-template-columns:repeat(3,1fr);align-items:center;background:radial-gradient(ellipse at 15% 100%,#087ab0,transparent 53%),linear-gradient(115deg,#073a6f,#092359);overflow:hidden;border-radius:1.2em;border:2px solid #104a7d;box-shadow:inset 0 0 32px #001c4773}
+.classMap.flight{background:radial-gradient(ellipse at 60% 140%,#9c47d9,transparent 70%),linear-gradient(115deg,#0e2758,#241657)}
+.classMap.dive{background:radial-gradient(ellipse at 20% -25%,#048e9f,transparent 70%),linear-gradient(115deg,#043866,#052556)}
+.courseLine{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+#content .classMap .stop{display:grid;justify-items:center;align-content:center;font-size:1em;background:none;padding:1.12em .32em;color:#fff;gap:.34em;min-width:0;border-radius:1em}
+#content .classMap .stop>i:first-child{font:bold italic 1.34em/1 Arial;width:2.45em;aspect-ratio:1;border:2px solid #84deff;border-radius:50%;background:#124582;box-shadow:0 3px #052254,inset 0 -4px #03275c}
+#content .classMap .stop[aria-pressed=true]>i:first-child{color:#713900;background:linear-gradient(#fff59a,#ffbf15);border-color:#fff4a4;box-shadow:0 0 0 .16em #bdffff44,inset 0 -3px #f19503,0 .25em .88em #ffba283d}
+#content .classMap .stop[aria-pressed=true] b{color:#ffeb93}
+#content .classMap .stop small{color:#d6eeff;line-height:1.33}
+#content .classMap .stop:disabled{opacity:.7}
+#content .classMap .stop:disabled>i:first-child{background:#082953;border-color:#6090be;color:#b4d9ff}
+.classMap .stop>i:first-child svg{width:1.05em}
+.classMap span.stars,.classFinish span.stars{display:inline-flex;gap:.14em;height:1.18em}
+#content .classMap .stop .stars i,#content .classFinish .stars i{background:none;box-shadow:none;border:0;border-radius:0;font-size:1em;color:#9cc1df;width:1em}
+#content .classMap .stop .stars i.won,#content .classFinish .stars i.won{color:#ffd745}
+.classMap .stars .ico,.classFinish .stars .ico{width:1em;height:1em}.classMap .stars .won .ico,.classFinish .stars .won .ico{fill:currentColor}
+.routeGoal strong{font-size:1.12em}.routeGoal p{margin-top:.14em}.routeGoal label{gap:.54em}.routeGoal select{padding:.48em .72em}
+.classGo{gap:1.2em;flex-wrap:wrap;padding-top:.86em;border-top:1px solid #caddf0}
+.classGo label{gap:.52em;color:#23486e;font-size:.93em;white-space:nowrap}.classGo label input,.teamList input{margin:0}
+#content .classGo button.primary{margin-left:auto;min-width:11em;font-size:1.1em;background:linear-gradient(#ffef87,#ffbd19);box-shadow:inset 0 2px #fffaba,0 3px #d97100;color:#522d00}
+.classTip{text-align:right}.classRules p,.rosterProgress p{margin-top:.4em;color:#36597a;line-height:1.65}
+.sides,.lessonOptions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8em}
+.sides>div{background:linear-gradient(120deg,#06376b,#09578f);color:#fff;border-radius:1em;padding:1em;min-height:8em}
+.sides>div+div{background:linear-gradient(120deg,#423383,#3a58af)}.sides b{font-size:1.14em;overflow-wrap:anywhere}
+#content .sides small{color:#bcf8ff;margin-left:.76em}.sides p{margin-top:.6em;line-height:1.7;max-height:6em;overflow:auto;overflow-wrap:anywhere}
+.teamList{display:grid;grid-template-columns:repeat(auto-fill,minmax(8.2em,1fr));gap:.6em}
+.teamList label{display:flex;align-items:center;gap:.55em;padding:.6em .7em;border-radius:.6em;background:#e1f0fc;overflow-wrap:anywhere}
+.teamList label:has(:checked){background:#e4dcff;color:#33217d}
+.rosterBook{gap:.72em}.rosterBook textarea{min-height:4em}.makeIds input{width:5.6em;padding:.4em .6em}
+.pickNames{padding:.86em;background:#d9ecfc;border-radius:.8em}.pickNames>.row{align-items:end!important}.pickNames label{min-width:6em}
+#content .pickNames button{background:#0b64ad;color:white;min-height:3.05em}
+.rosterProgress{background:white;padding:.62em .8em;border-radius:.8em;border:1px solid var(--line);overflow-wrap:anywhere}
+.standings>div{display:flex;align-items:center;gap:.95em;padding:.72em .9em;background:white;border:1px solid #cfe1f0;border-radius:.8em}
+.standings>div+div{margin-top:.4em}.standings>div:first-child{background:linear-gradient(110deg,#fff1be,#fff);border-color:#f3d38e}
+.standings i{width:2.2em;height:2.2em;border-radius:50%;color:#085288;background:#dbedf9;font:800 italic 1em Arial;flex:none}
+.standings>div:first-child i{background:#ffd454;color:#734100}.standings span{flex:1;overflow-wrap:anywhere}.standings strong{color:#004d89;font-size:1.17em}.standings small{display:block}
+/* 三格蓄能显示在角色两侧的操作区上方，不占用题卡和地图的高度。 */
+.chargeLine{position:absolute;z-index:2;bottom:calc(max(4vh,env(safe-area-inset-bottom)) + 4.42em);left:50%;transform:translateX(-50%);background:#041e46e8;border:1px solid #9fe5ff94;padding:.37em .85em;border-radius:2em;display:flex;align-items:center;gap:.51em;font-size:.9em;white-space:nowrap;pointer-events:none;box-shadow:0 .16em .4em #06193a4a}
+.chargeLine .ico{color:#ffdf51;width:1.05em;height:1.05em}.chargeLine span{display:flex;gap:.18em;transform:skew(-12deg)}.chargeLine i{height:.84em;width:.75em;border-radius:.12em;background:#385f85}.chargeLine .lit{background:#ffdb3c;box-shadow:0 0 .44em #ffdb3c70}
+.chargeLine em{font-style:normal;padding-left:.6em;border-left:1px solid #7693ac;color:#89ffea;font-weight:700}
+.track:has(.quiz:not([hidden])) .chargeLine,.track:has(.wait:not([hidden])) .chargeLine,.track:has(.controls[hidden]):not(:has(.quiz:not([hidden]))) .chargeLine{display:none}
+.classPrompt{gap:.6em;justify-content:space-between;background:#e5f3ff;border-radius:.76em;padding:.5em .74em;margin-bottom:.6em;min-height:3em;color:#0a4274}
+.classPrompt strong{font-size:1.1em;overflow-wrap:anywhere}.classPrompt>div{display:flex;gap:.4em;flex:none}
+.classPrompt button{background:#0b619c;color:#fff;border-radius:.58em;padding:.5em .82em;white-space:nowrap;font-size:.87em;flex:none;min-height:2.33em}
+.quiz.thinking .classPrompt{background:#fff0b7;color:#754403}.quiz.thinking .answers button{color:#24446a;background:#f4fbff}.quiz.thinking .timer b{background:linear-gradient(90deg,#ffae18,#ffdc63)}
+.surgeMessage{color:#934a00;background:#ffedac;border-radius:.45em;padding:.13em .46em;margin-left:.54em;display:inline-block}
+.handoff{position:absolute;z-index:2;inset:0;pointer-events:none;display:grid;place-items:center;background:#03132b75}
+.handoff>div{display:grid;gap:.55em;justify-items:center;padding:1.6em 2em;color:white;background:linear-gradient(135deg,#0b407c,#02193efc);border:2px solid var(--seat);box-shadow:0 4px 26px #00133680;border-radius:1.3em;max-width:92%;text-align:center;overflow-wrap:anywhere}
+.handoff small{font-weight:bold;font-size:1em;color:var(--seat)}.handoff strong{font-size:1.95em}.handoff button{pointer-events:auto;border-radius:2em;color:#562904;padding:.68em 2.1em;margin-top:.4em;background:linear-gradient(#fff889,#ffbe1d);box-shadow:0 3px #d97100}
+#race .wait{pointer-events:none}#race .hud{z-index:3}#race .quiz{z-index:4}
+.classFinish,.recapTools{justify-content:space-between;gap:.45em;padding:.8em 1em;border-radius:.8em;background:white;border:1px solid var(--line);flex-wrap:wrap}
+.classFinish{background:linear-gradient(120deg,#0e376a,#055a98);color:white}.classFinish>div{gap:.8em}.classFinish .stars{font-size:1.35em}#content .classFinish small{color:white}
+#sheet:has(.lesson)::backdrop{background:#03132b;backdrop-filter:none}.lesson{gap:1.1em}.lesson h2{font-size:clamp(1.26em,2.25vw,2em);line-height:1.5}
+.lesson h2,.lessonOptions span,.solutionBox,.lessonControls{white-space:pre-wrap;overflow-wrap:anywhere}
+.lessonOptions>div{display:flex;gap:.72em;align-items:center;padding:.9em;font-size:1.12em;font-weight:bold;background:white;border:2px solid #c8dfee;border-radius:.8em}
+.lessonOptions b{border-radius:.5em;padding:.27em .62em;background:#dbedfb;color:#065286}
+.lessonOptions .solution{border-color:#0ab69f;background:#d6f9ef}.solution b{color:white;background:#07836e}
+.solutionBox{background:white;border-radius:.9em;border-left:.3em solid #00b596;padding:1em;line-height:1.65}.solutionBox b{color:#05745e}.solutionBox p{margin-top:.5em}
+#content .lessonControls button.primary{font-size:1.06em;min-width:8em}
+@media(max-width:660px){
+  .homePeople{gap:.4em}.classLaunch{font-size:.84em;padding:0 .75em;white-space:nowrap;flex:none}.homePeople .profile b{max-width:4.4em}.topbar .group{gap:.45em;margin-left:.38em}
+  .classLobby .classTabs button{font-size:.96em!important}.classGo{gap:.8em}.classGo label{font-size:.83em}.classGo button{width:100%}
+  .classInfo{flex-wrap:wrap}.classInfo .grow{flex:1 0 100%}.classMap{font-size:.9em}.classMap .stop b{font-size:.98em}.sides{gap:.36em}.sides>div{padding:.75em}
+  .chargeLine{font-size:.8em;bottom:calc(4vh + 5.1em)}.duel .chargeLine{bottom:calc(5% + 4em)}.classTip{text-align:left}
+  .lessonOptions{grid-template-columns:1fr}.lessonOptions>div{font-size:1em;padding:.65em}.lesson{gap:.74em}
+  .classPrompt{font-size:.94em}.classPrompt button{min-height:2.7em}.handoff>div{padding:.85em 1em}.handoff strong{font-size:1.6em}
+}
+@media(max-width:380px){.homePeople .profile b{max-width:3.3em}.homePeople .profile{gap:.26em;padding-right:.46em}.classLaunch{padding:0 .54em}.classLaunch .ico{display:none}.classMap{font-size:.81em}#classChoice{max-width:10.4em}}
+@media(max-height:580px) and (orientation:landscape){.chargeLine{font-size:.8em;bottom:calc(4vh + 4.78em)}.classPrompt{font-size:.91em;margin-bottom:.32em}.classLobby{font-size:.95em}.duel .chargeLine{bottom:calc(4vh + 4em)}}
+@media(min-width:900px) and (max-height:770px){#content:has(.classLobby){padding:.96em 1.2em}.classLobby{gap:.68em}.classMap .stop{padding:.83em .25em!important}.classTip{font-size:.84em}}
+
+#content .sides p small{display:block;margin:.3em 0 0;color:#cbddf6;font-weight:400}
+.track .chargeLine:empty{display:none}
+.track .chargeLine.charged{border-color:#ffdf43}
+.classTarget{margin-top:.56em;font-size:.83em;display:flex;align-items:center;gap:.55em;color:#a6ffef;font-weight:700}
+.classTarget span{flex:1;height:.52em;overflow:hidden;background:#092451;border-radius:1em}.classTarget span i{display:block;height:100%;background:linear-gradient(90deg,#6aeaff,#6effd8);transition:width .4s;border-radius:inherit}.classTarget.met{color:#ffe95a}.classTarget.met span i{background:#ffdf47}
+@media(max-aspect-ratio:4/5){.classTarget{font-size:.72em}.classTarget span{display:none}.classTarget{justify-content:center}}
+@media(max-height:570px){.classTarget{display:none}}
+/* 飞行需要看清机身中心和尾翼。横屏放到控制键之间，分屏把简版蓄能表放到计时器下方。 */
+@media (orientation:landscape) and (min-width:800px){
+  #race:not(.duel) .airborne .chargeLine{left:26%;bottom:calc(max(4vh,env(safe-area-inset-bottom)) + .8em);font-size:min(.9em,1.12vw)}
+}
+.duel .airborne .chargeLine{top:calc(var(--after-stats) + .65em);bottom:auto;left:3%;transform:none;font-size:.8em;padding:.39em .58em;gap:.38em}
+.duel .airborne .chargeLine b,.duel .airborne .chargeLine .ico{display:none}
+@media (max-width:799px) and (orientation:landscape){
+  #race:not(.duel) .airborne .chargeLine{top:calc(var(--after-stats) + .65em);bottom:auto;left:2.1%;transform:none}
+  #race:not(.duel) .airborne .chargeLine b{display:none}
+  .duel .airborne .chargeLine{font-size:.72em}
+}

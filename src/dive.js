@@ -65,7 +65,7 @@ function steer(s,x){if(s.phase==='running'&&!s.exit)s.goal=clamp(x,.105,.895)}
 function aim(s){
   const {base,current}=s.route;
   const x=base+current*.067*Math.sin(2*Math.PI*clamp((s.p-.34)/.8,0,1));
-  const reach=s.boosted?.15:.09;
+  const reach=s.wideSonar?.24:s.boosted?.15:.09;
   const visible=s.p>=ringStart&&s.phase==='running'&&!s.exit;
   return {x,reach,visible,locked:visible&&Math.abs(s.x-x)<=reach};
 }
@@ -92,7 +92,7 @@ function resume(s){
   if(s.gate===s.level.gates.length){
     s.exit=ending(s.level.plan);s.events.push('whales');return;
   }
-  layout(s);s.boosted=a.ok;
+  layout(s);s.boosted=a.ok;s.wideSonar=a.surge;s.escort=a.streakBonus;
   if(a.ok&&s.combo%2===0)s.shield=true;
 }
 function tick(s,delta,dir=0){
@@ -123,7 +123,7 @@ function tick(s,delta,dir=0){
     if(j.touched||Math.abs(s.p-j.p)>.062||Math.abs(s.x-j.x)>.069)continue;
     j.touched=true;
     s.hitSide=Math.sign(s.x-j.x)||(s.x>.5?-1:1);
-    if(s.shield){s.shield=false;s.blocked++;s.guardFlash=.42;s.events.push('blocked')}
+    if(s.shield||s.escort){if(!s.escort)s.shield=false;s.blocked++;s.guardFlash=.42;s.events.push('blocked')}
     else{s.hits++;s.penalty+=1800;s.flash=.34;s.events.push('hit')}
   }
   const arrived=s.p>=1-1e-8;

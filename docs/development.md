@@ -14,11 +14,11 @@ node tools/measure-levels.cjs
 npm run build
 ```
 
-可选的浏览器回归测试 `node tools/check-classroom.cjs` 需要本机 Chrome 和可由 Node.js 加载的 `playwright`。它会用独立的离线浏览器环境测试源码版和刚构建的单文件版，覆盖题库导入、多行编辑、设置保存、成绩合并及 CSV 导出。`node tools/check-library.cjs` 验证题库分类、搜索与复制、旧版存档、课堂包和三种玩法的难度隔离。`node tools/check-dive.cjs` 使用相同环境，另测潜艇选择、分屏触控、独立答题、鲸群演出和影子记录隔离。
+可选的浏览器回归测试 `node tools/check-classroom.cjs` 需要本机 Chrome 和可由 Node.js 加载的 `playwright`。它会用独立的离线浏览器环境测试源码版和刚构建的单文件版，覆盖题库导入、多行编辑、设置保存、成绩合并及 CSV 导出。`node tools/check-library.cjs` 验证题库分类、搜索与复制、旧版存档、课堂包和三种玩法的难度隔离。`node tools/check-dive.cjs` 使用相同环境，另测潜艇选择、分屏触控、独立答题、鲸群演出和影子记录隔离。`node tools/check-challenges.cjs` 断网测试多班名单、全班闯关、分组接力、单侧撤回、暂停、满分即胜、匿名讲评、重练、积分和课堂包往返。
 
 修改源码后，请重新构建并断网打开生成的 HTML，检查三种玩法和题库导入。提交改动时请附上测试结果，涉及计分或答题规则的改动请在 `tests/` 中补充对应的测试。
 
-维护者准备新版本时，请参阅[发布规范](../RELEASING.md)和[本版说明](releases/v1.1.0.md)。
+维护者准备新版本时，请参阅[发布规范](../RELEASING.md)和[本版说明](releases/v1.2.0.md)。
 
 ## 项目文件与素材
 
@@ -30,6 +30,8 @@ npm run build
 - `src/library.js` 和 `src/library.css` 负责题库选择、分类管理和首次引导。`banks.v2` 里每套自建题库有可选的 `category`，`categories.v1` 按顺序保存名称和空分类。`prefs.v1` 保存游戏难度、配色与最近使用的题库编号。提速版在成绩键末尾追加 `|pace2`，按难度和跑速分开保存，避免旧时间轴上的影子与新障碍错位。
 - `src/pilot.js` 绘制角色跑步、左右换道、冲刺、受击、气流和拾取反馈。`assets` 下有六张角色立绘。角色顺序与战机、潜艇、脚步声和主炮音效的编号一致，存档和影子回放使用同一编号。
 - `src/iso-renderer.js` 绘制海岛、三车道和知识门，`src/bridge.js` 提供桥翼、门架和路面材质，`src/obstacles.js` 按 `Run.hazards` 中的标识绘制并缓存十六种跑酷障碍。晴风帆湾在《逐日飞队》的竖版海景上重绘了风车、帆船和热气球，星环轨道由程序绘制。`assets/bay0.webp` 至 `bay2.webp` 和 `assets/orbit0.webp` 至 `orbit2.webp` 分别对应两张地图的三套配色，构建时直接内嵌。每张图的中央 1600 × 900 区域用于横屏，上下各 320 像素用于窄屏，两侧各 32 像素用于视差平移。跑酷项目用于参考三车道玩法，未打包其中的人物、模型或标志。
+- `src/classroom.js` 处理点名、接力轮换、闯关星、积分与匿名错题。`src/classroom-play.js` 管理当局思考、求助、交棒、提交和单侧撤回。`Run.checkpoint` 只复制单侧可变状态，轨迹和作答记录按长度回退。
+- `src/classroom-tools.js`、`src/classroom-ui.js` 和 `src/classroom.css` 负责课堂面板与存档。`classes.v1` 分班保存资料，当前班级继续同步 `roster.v1` 与 `draw.v1`。课堂包增加可选 `classBook`，原有版本仍可导入。`history.v1` 中的 `mistakes` 保存匿名题目快照，独立于包含姓名的 `turns`。
 - `src/game.js` 处理界面、输入和本机存档，音效通过 Web Audio 本地合成。`vendor` 内的 SheetJS CE 0.20.3 用来导入 XLSX，保留 Apache 2.0 许可证。
 
 ## 跑酷计分规则

@@ -55,7 +55,7 @@ function create(ctx){
       if(strong)play('pulse',.48,0,.21);
     }
     function update(s,i){
-      if(s.phase!=='running'){
+      if(s.phase!=='running'||s.handoff){
         if(engine)stop();return;
       }
       const now=ctx.currentTime;

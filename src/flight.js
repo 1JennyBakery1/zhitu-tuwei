@@ -105,7 +105,7 @@ function pulse(s,free=false){
   if(s.phase!=='running'||s.exit||(!free&&s.energy<100))return false;
   if(!free)s.energy=0;
   if(s.hazards.some(h=>!h.done))Stages.credit(s,'dodge');
-  s.pulseFlash=.65;s.safe=1.5;s.over=2.5;s.hazards=[];
+  s.pulseFlash=.65;s.safe=Math.max(s.safe,1.5);s.over=Math.max(s.over,2.5);s.hazards=[];
   for(const e of s.foes)hit(s,e,e.hp);
   s.foes=[];s.events.push(free?'comboPulse':'pulse');hit(s,s.boss,260);return true;
 }
@@ -115,8 +115,9 @@ function reward(s){
   s.peak=Math.max(s.peak,s.combo);
   if(s.wing<slots.length)s.wing++;else s.over=3;
   if(s.combo>=2)s.twin=true;
-  if(s.combo%3===0){
-    // 最后一题刚好连对时，等母舰进入射程再发出奖励脉冲。
+  if(a.streakBonus){s.safe=4;s.over=4}
+  if(a.surge){
+    // 最后一题刚好蓄满时，等母舰进入射程再发出奖励脉冲。
     if(s.gate===s.level.gates.length)s.arrivalPulse=true;
     else pulse(s,true);
   }
