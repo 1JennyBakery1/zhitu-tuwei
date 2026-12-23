@@ -1,0 +1,137 @@
+/* 触屏和投屏共用的浅色浮层。图标沿用游戏自己的线稿。 */
+#sheet[open]{
+ --ink:#162538;--line:#3855751c;--blue:#0060ce;--tile:linear-gradient(131deg,#ffffffed,#ffffff9c);
+ --soft:inset 0 1px 0 #fffffff7,0 2px 3px #3148640a,0 7px 17px -9px #36557539;
+ --mist:radial-gradient(ellipse at 0 0,#fff9,transparent 57%),linear-gradient(130deg,rgba(240,248,255,.88),rgba(237,242,252,.81) 63%,rgba(254,252,255,.9));
+ color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei UI","Microsoft YaHei",sans-serif;
+ background:var(--mist);border:1px solid #ffffffc7;border-radius:clamp(22px,2em,38px);box-shadow:inset 0 1px 0 #fff,inset 1px 0 0 #fff9,inset -2px -2px 3px #ffffff85,0 1px 2px #11386b26,0 9px 32px #08274424,0 40px 120px #061d5040;
+ -webkit-backdrop-filter:blur(32px) saturate(155%);backdrop-filter:blur(32px) saturate(155%);
+}
+#sheet[open]::backdrop{background:#07152747;-webkit-backdrop-filter:blur(8px) saturate(110%);backdrop-filter:blur(8px) saturate(110%)}
+#sheet[open]{max-height:96dvh;animation:openPanel .22s cubic-bezier(.22,.9,.29,1)}
+@keyframes openPanel{from{opacity:.35;transform:translateY(8px) scale(.985)}}
+#sheet[open]>header{color:#10233d;background:linear-gradient(175deg,#ffffff40,#ffffff0a);border-bottom:1px solid #33477912;box-shadow:0 1px 0 #ffffff78;gap:10px}
+#sheetTitle{outline:none;display:flex;align-items:center;gap:.52em;min-width:0;letter-spacing:-.02em;font-size:1.36em;line-height:1.25;font-weight:750}
+#sheetTitle span{overflow-wrap:anywhere}
+#sheetTitle>.ico{width:1.62em;height:1.62em;padding:.32em;border-radius:.5em;background:linear-gradient(153deg,#68c8ff,#0881fb 55%,#1754df);color:white;box-shadow:inset 0 1px 2px #ffffffba,inset 0 -1px 2px #00327c3d,0 .16em .36em #2261ca32;stroke-width:2.2}
+#sheet[data-panel=pilots] #sheetTitle>.ico{background:linear-gradient(147deg,#c5a8ff,#7556ee 75%)}
+#sheet:is([data-panel=result],[data-panel=history]) #sheetTitle>.ico{background:linear-gradient(146deg,#ffcd48,#ff7a12 75%)}
+#sheet[open] header .close{flex:none;background:#ffffff8c;border:1px solid #fffe;box-shadow:var(--soft);width:2.32em;height:2.32em;padding:.46em;color:#43536a}
+#sheet[open] header .close:hover{color:#061829;background:white}
+#sheet #content{scrollbar-color:#38557842 transparent;scrollbar-gutter:auto}
+#sheet #content :is(.hint,small){color:#4a5b71;line-height:1.55}
+#sheet #content :is(.block,.bankCard,.skillPanel,.guideNote,.stageDetails>div,.summary>span,.guideShot,.guideTargets,.startCards button){border:1px solid #ffffffc2;border-radius:1.12em;background:var(--tile);box-shadow:var(--soft)}
+#sheet #content .block{padding:.96em 1.08em}
+#sheet #content .bankCard.chosen{border-color:#258afa;box-shadow:inset 0 0 0 1px #3c9cff,var(--soft);background:#f6fbffeb}
+#sheet #content :is(.block,.bankCard) :is(.block,.summary>span,.stageDetails>div){border:none;box-shadow:inset 0 1px 1px #152d4d0c;background:#dce8f580;border-radius:.83em}
+#sheet #content .stageDetails>div.achieved{background:#cef6e681;color:#0d7353}
+#sheet #content .skillPanel{display:flex;gap:1em;padding:.91em 1.1em;font-size:.95em;line-height:1.6;color:#31455f}
+#sheet .skillPanel>div{flex:1}
+#sheet .skillPanel b{display:inline-flex;align-items:center;gap:.48em;color:#074ca6;margin-right:.38em}
+#sheet .skillPanel b:before{content:'';width:.67em;aspect-ratio:1;border-radius:50%;background:linear-gradient(#88e9ff,#0488ed);box-shadow:0 0 0 .24em #0697f31a}
+#sheet .skillPanel>div+div b{color:#6134c9}
+#sheet .skillPanel>div+div b:before{background:linear-gradient(#c2abff,#7649ed);box-shadow:0 0 0 .24em #7c5af018}
+#sheet #content .skillReport{padding:.63em .85em;font-size:.92em;background:#387fff10;color:#15528f;border-radius:.85em;margin:.74em 0}
+#sheet #content :is(input:not([type=checkbox],[type=radio]),textarea,select){background:#f5f8fdc2;box-shadow:inset 0 1px 3px #1934590c,0 1px 0 #fff9;border:1px solid #23344924;border-radius:.82em;color:#1a334f;transition:border .2s,box-shadow .2s}
+#sheet #content :is(input,textarea,select):focus-visible{border-color:#1683fa;outline:3px solid #1683fa3b;outline-offset:1px}
+#sheet #content select{color:#105bab;font-size:.95em;font-weight:600;cursor:pointer;background-color:#f7fbff}
+#sheet #content label.block input[type=checkbox]{appearance:none;position:relative;margin:0;width:3.1em;height:1.82em;padding:0;border:none;border-radius:4em;cursor:pointer;background:#68778c40;box-shadow:inset 0 1px 3px #0b1e3d21;transition:background .16s}
+#sheet #content label.block input[type=checkbox]:before{content:'';position:absolute;top:.13em;left:.13em;width:1.56em;height:1.56em;background:linear-gradient(150deg,#fff,#f9fbff);box-shadow:0 .09em .25em #0a17333d,0 0 0 1px #73809611;border-radius:50%;transition:transform .21s cubic-bezier(.22,.88,.25,1.15)}
+#sheet #content label.block input[type=checkbox]:checked{background:#28bf60}
+#sheet #content label.block input[type=checkbox]:checked:before{transform:translateX(1.28em)}
+#sheet #content button{font-weight:650;transition:transform .15s,box-shadow .19s,filter .18s,background-color .16s}
+#sheet #content :is(.row,.stack,.bankTools,.categoryRow,.playOptions,.guideFoot,.planActions,.planChoices)>button:not(.primary,.danger,.active,:focus-within),#sheet #content .bankTools>div button:not(.primary,.danger){background:linear-gradient(160deg,#fff,#f8faffab);color:#095fbf;border-radius:1.5em;box-shadow:inset 0 0 0 1px #fff9,0 1px 4px #1a345316,0 3px 8px #133d7409}
+#sheet #content button:is(.primary,.active):not(.candidate),#sheet #content .pauseMenu button:focus{color:white;background:linear-gradient(165deg,#269dff,#0776ed 58%,#0563d1);box-shadow:inset 0 1px 1px #fff8,inset 0 -1px 1px #044cbe59,0 3px 9px #0765c932;border-radius:1.48em}
+#sheet #content .pauseMenu button{border-radius:1.08em}
+#sheet #content .pauseMenu button:focus{outline:2px solid #ffffffcf;outline-offset:1px}
+#sheet #content button.danger{background:#ffe1dfac;color:#b72422;border-radius:1.5em}
+#sheet #content button:hover:not(:disabled),#sheet .close:hover{filter:brightness(1.025) saturate(1.14)}
+#sheet #content button:active:not(:disabled),#sheet .close:active{transform:scale(.975);filter:brightness(.95)}
+#sheet button:focus-visible{outline:3px solid #1886ff;outline-offset:2px}
+#sheet #content :is(.pickPlayer,.tryModes,.sources,.guideModes){padding:.24em;background:#5266831c;box-shadow:inset 0 1px 2px #17335410,0 1px 0 #fff7;border-radius:1em;gap:.2em}
+#sheet #content :is(.pickPlayer,.tryModes,.sources,.guideModes) button{border-radius:.83em;background:transparent;color:#455878;box-shadow:none}
+#sheet #content :is(.pickPlayer,.tryModes,.sources,.guideModes) button[aria-pressed=true]{background:linear-gradient(#fff,#fdfdfff2);color:#0a53ab;box-shadow:0 1px 3px #24436824,0 3px 10px #0f386c0d}
+#sheet #content .guideBar{background:transparent;color:var(--ink)}
+#sheet #content .guideTabs{background:#ffffff52}
+#sheet #content .candidate{background:linear-gradient(148deg,#ffffffed,color-mix(in srgb,var(--tone) 15%,#fff) 92%);border:2px solid #ffffffb0;border-radius:1.28em;box-shadow:var(--soft)}
+#sheet #content .candidate:before{height:86%;top:-5%;left:8%;right:8%;background:radial-gradient(ellipse,var(--tone),transparent 69%);opacity:.3}
+#sheet #content .candidate.active{border-color:#1385ff;box-shadow:0 0 0 2px #ffffffc2,0 5px 16px #2c75e337}
+#sheet #content .candidate i{background:#0479f8;box-shadow:0 0 0 2px #fff}
+#sheet .tryTrack{border:1px solid #fff;box-shadow:0 2px 6px #163e7017;border-radius:1.3em}
+#sheet #content .tag{border-radius:2em;background:#e2f4ff;color:#005ca3;padding:.38em .84em;font-weight:650}
+#sheet #content .tag.warm{background:#fff0c8;color:#965005}
+#sheet #content .grade{font-size:4em;color:#ea930c;-webkit-text-stroke:0;text-shadow:0 2px 0 #fff9,0 3px 12px #ffbe465e}
+#sheet #content .points{color:#0067df;font-variant-numeric:tabular-nums}
+#sheet[data-panel=settings] #content .block{margin-top:0;border:none;border-radius:0;box-shadow:none;padding:.73em 1em;background:#ffffffb5;min-height:3.9em}
+#sheet[data-panel=settings] #content>.block:first-child,#sheet[data-panel=settings] #content>div>.block:first-child,#sheet[data-panel=settings] #content>label.block:first-of-type,#sheet[data-panel=settings] #content>div:has(#pace){border-top-left-radius:1.08em;border-top-right-radius:1.08em}
+#sheet[data-panel=settings] #content>.block:first-child,#sheet[data-panel=settings] #content>div>.block:has(+p),#sheet[data-panel=settings] #content>label.block:last-of-type,#sheet[data-panel=settings] #content>div:has(#pace){border-bottom-left-radius:1.08em;border-bottom-right-radius:1.08em}
+#sheet[data-panel=settings] #content>div:has(#pace),#sheet[data-panel=settings] #content>label.block:first-of-type{margin-top:.85em}
+#sheet[data-panel=settings] #content .block+.block{border-top:1px solid var(--line)}
+#sheet[data-panel=settings] #content .hint{margin:.46em .62em 0;font-size:.84em;color:#42556b}
+#sheet[data-panel=settings] #content select{border:0;box-shadow:none;background:transparent;text-align:right;padding:.42em .25em}
+#sheet[data-panel=settings] #content .block:has(input[type=checkbox]){cursor:pointer;min-height:3.55em}
+#sheet[data-panel=settings] #content button.primary{margin-left:auto}
+/* 只给答题文字衬暗边，长题和深海共用透明题卡。 */
+#race .track .quiz{
+ --legible:0 1px 2px #00132df5,0 0 5px #001436bf,0 2px 10px #02133180;
+ color:white;text-shadow:var(--legible);
+}
+#race .quiz :is(.quizhead,.quizhead strong,.explain,.answers button){color:inherit;text-shadow:inherit}
+#race .quiz .quizhead:not(:has(.noLimit)) strong.urgent,#race .quiz .badText{color:#ffbfa9}
+#race .quiz .goodText{color:#91ffcd}
+#race .quiz.quick .goodText{color:#ffe889}
+#race .quiz .nextTask{color:#cdf4ff}
+#race .track .quiz:not(.inWorld){
+ font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei UI","Microsoft YaHei",sans-serif;
+ background:linear-gradient(145deg,#112c5257,#0614327a);border:1px solid #ffffff70;border-radius:clamp(22px,2em,38px);
+ box-shadow:inset 0 1px 0 #ffffff4d,0 8px 30px #00163729;
+ -webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);
+}
+#race .quiz:not(.inWorld) .quizhead span{background:#10274940;color:white;border-radius:2em}
+#race .quiz:not(.inWorld) .timer{background:#061c4959}
+#race .quiz:not(.inWorld) .explain{font-weight:650}
+#race .quiz:not(.inWorld) .answers button{background:linear-gradient(145deg,#f0faff26,#deefff0a);box-shadow:inset 0 1px 0 #ffffff26;border:1px solid #ffffff80;border-radius:.9em}
+#race .quiz:not(.inWorld) .answers button:not(.good,.bad,.removed):hover{background:#e3f9ff30;border-color:#9af5ff}
+#race .quiz:not(.inWorld) .answers button i{border-radius:50%;background:#05387066;color:white;box-shadow:inset 0 0 0 1px #b4edff85}
+#race .quiz:not(.inWorld) .answers button.good{background:#00865473;border-color:#84ffd2;box-shadow:inset 0 0 0 1px #84ffd2}
+#race .quiz:not(.inWorld) .answers button.bad{background:#b42b3d70;border-color:#ffb0a0;box-shadow:inset 0 0 0 1px #ffb0a0}
+@media(max-width:660px){#sheet #content .skillPanel{display:grid;gap:.5em;font-size:.87em}#sheetTitle{font-size:1.13em}#sheet[open] header{padding:.78em .95em}#sheet[data-panel=settings] #content .block{padding:.6em .75em}#sheet[data-panel=settings] #content>.row:last-child{gap:.36em}#sheet[data-panel=settings] #content>.row:last-child button{padding-inline:.66em;font-size:.83em}}
+@media(prefers-reduced-motion:reduce){#sheet[open],#sheet *{animation:none!important;transition:none!important}}
+@media(prefers-reduced-transparency:reduce){#sheet[open]{background:#f1f6fd;backdrop-filter:none}#race .track .quiz:not(.inWorld){background:#102644;-webkit-backdrop-filter:none;backdrop-filter:none}}
+body.low #sheet[open],body.low #sheet[open]::backdrop,body.low #race .track .quiz:not(.inWorld){backdrop-filter:none;-webkit-backdrop-filter:none;animation:none}
+body.low #sheet[open]{background:#eff5ff}
+@media(forced-colors:active){#sheet #content label.block input[type=checkbox]{appearance:auto}#sheet #content label.block input[type=checkbox]:before{display:none}}
+
+#sheet #content .planChoices button.active small{color:white}
+#sheet #content .planChoices button{border-radius:1em}
+#sheet #content .routePreview{color:#163453;background:linear-gradient(123deg,#edf6ffeb,#f4f4ffed 52%,#fff8f2de);box-shadow:var(--soft);border:1px solid #fff9;border-radius:1.2em}
+#sheet .routePreview strong{color:#005abe}
+#sheet #content .routePreview :is(small,p,.row>b){color:#415675}
+#sheet #content .routePreview p{border-top:1px solid #0e265617}
+#sheet .routePreview li span{box-shadow:0 0 0 3px #f6faff;background:#c5e7ff;color:#003f89}
+#sheet .routePreview li:nth-child(2) span{background:#e0d8ff;color:#422099}
+#sheet .routePreview li:nth-child(3) span{background:#ffe2b8;color:#7f4500}
+#sheet .routePreview li:not(:last-child):after{background:#7999c97a}
+#sheet[open]:has(.gameGuide){background:var(--mist)}
+#sheet[open]:has(.gameGuide) header{background:transparent}
+#sheet[open] #content .guideModes{border-color:#405a841c}
+#sheet[open]:has(.gameGuide) #sheetTitle>.ico{display:none}
+#sheet[data-panel=settings] #content>.row:last-child{position:sticky;bottom:-1.3em;background:#f9fcff;padding:.7em .96em;margin-inline:-1.3em;margin-bottom:-1.3em;box-shadow:0 -1px 0 #263b5512,0 -6px 15px #37578508;z-index:1}
+#sheet[data-panel=settings] #content>.row:last-child button:not(.primary){background:transparent;box-shadow:none}
+#sheet[data-panel=settings] #content>div:has(#pace){border-radius:1.08em}
+@media(max-width:660px){#sheet[data-panel=settings] #content>.row:last-child{margin-inline:-.95em;bottom:-.95em;margin-bottom:-.95em;padding:.7em .63em}}
+@media(max-height:570px) and (orientation:landscape){#sheet[data-panel=settings] #content>.row:last-child{margin-inline:-.8em;bottom:-.8em;margin-bottom:-.8em;padding:.65em}}
+
+/* 矮屏保留固定操作栏，为最后一行说明留出完整的阅读空间。 */
+#sheet[data-panel=settings] #content{scroll-padding-bottom:5em}
+@media(max-height:900px){
+ #sheet[data-panel=settings] #content .block{min-height:3.33em;padding-block:.52em}
+ #sheet[data-panel=settings] #content .block:has(input[type=checkbox]){min-height:3.1em}
+ #sheet[data-panel=settings] #content .hint{font-size:.84em;margin-block:.36em 0}
+ #sheet[data-panel=settings] #content :is(.block:has(#pace),label.block:first-of-type){margin-top:.68em}
+}
+@media(max-width:410px){
+ #sheet[data-panel=settings] #content>.block:first-child{gap:.34em}
+ #sheet[data-panel=settings] #content>.block:first-child button{padding:.42em .6em;font-size:.85em}
+ #sheet[data-panel=settings] #content>.block:first-child small{font-size:.78em}
+}

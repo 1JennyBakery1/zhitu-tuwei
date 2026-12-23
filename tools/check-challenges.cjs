@@ -34,10 +34,13 @@ async function check(browser,file){
     assert.equal((await state()).label,'四年二班');await page.selectOption('#classChoice','0');await go('saveRoster');
     await go('classLength');assert.match(await text('#content'),/全班题数/);assert.match(await text('.routePreview'),/8 秒集体思考/);await esc();
     await go('classSample');await step(132);assert.equal(await text('.quizhead strong'),'停表');const clock=await text('.clock');
+    assert.equal(await page.locator('.quiz.inWorld').count(),1);await snap('thinking');
+    await key('ArrowRight');await key('Space');assert.equal(await page.locator('.pointed').count(),0);
     await key('2');await step(12);assert.equal(await text('.clock'),clock);assert.equal(await text('.correct'),'0/4');
     await key('p');await step(200);await key('p');assert.ok(await page.isVisible('.thinking'));await step(150);
     assert.equal(await page.isVisible('.thinking'),false);assert.equal((await state()).used.length,0);
-    await go('pickName');await go('pickStudent','0');assert.equal(await text('.classPrompt strong'),'春风');await key('2');await step(2);
+    await go('pickName');await go('pickStudent','0');assert.equal(await text('.classPrompt strong'),'春风');
+    await key('ArrowRight');await key('ArrowRight');assert.equal(await text('.pointed span'),'63');await snap('called');await key('Space');await step(2);
     assert.deepEqual((await state()).used,['春风']);await key('p');await go('undo',0);await step(1);assert.deepEqual((await state()).used,[]);
     assert.equal(await text('.classPrompt strong'),'春风');await key('1');await step(210);
     for(const k of ['4','1','3']){await go('callNow');assert.notEqual(await text('.classPrompt strong'),'春风');await key(k);await step(205)}
@@ -53,8 +56,13 @@ async function check(browser,file){
     assert.deepEqual(await read('history.v1'),history);assert.deepEqual((await state()).students,c.students);await go('home');
     await go('classroom');await go('classTab','relay');await go('classTeams');await fill('#leftName','晴空队');await fill('#rightName','远帆队');await go('saveTeams');
     await go('classLength');assert.match(await text('#content'),/每队题数/);await fill('#goalInput','2');await go('saveLength');await page.check('#relayPerfect');await snap('relaySetup');await go('classStart');await step(143);
+    assert.equal(await page.locator('.quiz.inWorld').count(),2);
+    for(const track of await page.locator('.track').all()){
+      const [header,strip,buttons]=await Promise.all(['h2','.classPrompt','.answers'].map(sel=>track.locator(sel).boundingBox()));
+      assert.ok(header.y+header.height<=strip.y&&strip.y+strip.height<=buttons.y);
+    }
     await go('askTeam',0);await step(1);assert.match(await text('.explain'),/8 秒/);await snap('teamQuiz');
-    await key('2');await key('7');await step(44);assert.equal(await page.locator('.handoff:visible').count(),2);await snap('baton');
+    await key('d');await key('d');await key('ArrowRight');await key('f');await key('ArrowUp');await step(44);assert.equal(await page.locator('.handoff:visible').count(),2);await snap('baton');
     const t=await text('.clock');await step(100);assert.equal(await text('.clock'),t);await key('p');await go('undo',0);await step(1);
     assert.equal(await page.locator('.handoff:visible').count(),1);assert.equal(await page.locator('[data-act=askTeam]:visible').count(),1);
     assert.deepEqual((await state()).ran,['夏雨']);await key('2');await step(40);await go('takeBaton',0);await go('takeBaton',1);
@@ -66,7 +74,7 @@ async function check(browser,file){
     assert.deepEqual((await read('classes.v1')),JSON.parse(backup).classBook);await esc();
     for(const game of ['flight','dive']){
       await click(`[data-game=${game}]`);await go('classroom');await page.selectOption('#thinkTime','0');await go('classStart');await step(160);
-      await key('2');await step(50);await key('p');await go('undo',0);await step(2);assert.equal(await text('.correct'),'0/2');
+      assert.equal(await page.locator('.quiz.inWorld').count(),game==='flight'?1:0);await key('2');await step(50);await key('p');await go('undo',0);await step(2);assert.equal(await text('.correct'),'0/2');
       await key('2');await step(195);await key('4');await step(game==='flight'?530:180);assert.match(await text('#sheetTitle'),/全班通关/);
       assert.equal((await state()).stars[game][0],3);await go('home');
     }

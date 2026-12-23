@@ -72,7 +72,7 @@ function render(canvas,o){
   const center=menu?w*(portrait?.52:.66):w*.5;
   const horizon=h*(menu?(portrait?.39:.444):.335),focal=Math.min(w*1.14,h*1.38)*(1-rush*(low?0:.09));
   const ratio=menu?Math.min(w*.17,h*.155):Math.min(w*.106,h*.15);
-  const camera={x:menu?0:s.playerX*.17,z:-focal/ratio,height:(h*(menu?.885:portrait?.774:.79)-horizon)/ratio};
+  const camera={x:menu||s.routeQuiz?0:s.playerX*.17,z:-focal/ratio,height:(h*(menu?.885:portrait?.774:.79)-horizon)/ratio};
   // 轻微弯道只影响远处。车道两边、关卡物件和角色取同一个投影，脚下偏移始终为零。
   const bend=low||menu?0:Math.sin(v*.016)*Math.min(w*.052,h*.085);
   const offset=k=>bend*(1-k/ratio)**2;
@@ -301,6 +301,7 @@ function render(canvas,o){
   // 足底是缩放原点。雪兔的耳朵较长，影子按距镜头的深度与本体同步缩放。
   const baseSize=menu?0:viewport(w,h,o.preview).size*.62,size=baseSize*(variant===1?.9:1);
   const list=[];
+  if(s?.routeQuiz){c.restore();return}
   if(!menu){
     for(let i=s.gate;i<level.gates.length&&level.gates[i].z-v<85;i++)list.push(level.gates[i]);
     if(level.finishZ-v<85)list.push({finish:true,z:level.finishZ});
@@ -372,6 +373,17 @@ function render(canvas,o){
         }
         c.restore();
       }
+    }
+    if(s.shield||s.magnet||s.ice>0){
+      const tint=s.magnet?'#ffdf38':s.shield?'#dbacff':'#8ffbff';
+      c.save();c.translate(px,py-78*size);c.scale(size,size);
+      if(s.magnet){
+        for(let n=0;n<3;n++){const r=1-(low?.2*n:(n/3+t*.9)%1);c.globalAlpha=1-r*.72;c.strokeStyle=tint;c.lineWidth=3;c.beginPath();c.ellipse(0,68,88+220*r,13+22*r,0,0,Math.PI*2);c.stroke()}
+      }else{
+        oval(tint+'28',0,0,86,108);c.lineWidth=4;c.strokeStyle=tint;c.stroke();
+        for(let n=0;n<6;n++){const a=n*Math.PI/3+(low?0:t);spark(Math.cos(a)*86,Math.sin(a)*108,7)}
+      }
+      c.restore();
     }
     c.save();Art.recoil(c,px,py-size*61,size*83,hit,side,low);
     drawPilot(c,px,py,size,s.step,s.lean,rush,hit,variant,s.invulnerable>0?.8+.2*Math.cos(26*t):1,{quick,pulse:s.pulse,low,pickup:s.pickup});

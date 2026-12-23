@@ -1,0 +1,105 @@
+/* 知途突围 · 星环航标与栈桥路标 */
+.quiz :is(.routeActor,.routeConfirm,.prize,.answers u){display:none}
+.choosing .hud .progress,.choosing .effect{visibility:hidden}
+.choosing .hud{z-index:5}
+.choosing:has(.pairRows) .stats{visibility:hidden}
+.choosing:has(.pairRows) .hud{display:flex!important;justify-content:flex-end;top:1.4%}
+.choosing:has(.pairRows) .hud .group{position:absolute;right:0;top:0;font-size:13px}
+.choosing .hud .stats{max-width:15%}
+#race .track .quiz.inWorld{
+  position:absolute;inset:0;width:100%;height:100%;max-height:none;border:0;border-radius:0;transform:none;box-shadow:none;padding:0;overflow:hidden;
+  background:transparent;touch-action:none;
+  --surface:linear-gradient(130deg,#1939604a,#041e424f);
+  --strip:#041c426e;--frost:blur(1.5px);
+}
+#race .airborne .quiz.inWorld{--surface:linear-gradient(130deg,#46509c30,#0a103f45);--strip:#090f3c5e}
+.quiz.inWorld .quizhead,.quiz.inWorld h2,.quiz.inWorld .explain,.quiz.inWorld .answers{position:absolute;left:50%;transform:translateX(-50%);margin:0}
+#race .quiz.inWorld :is(.quizhead,h2,.answers button,.explain){-webkit-backdrop-filter:var(--frost);backdrop-filter:var(--frost)}
+.quiz.inWorld .quizhead,.quiz.inWorld h2{width:var(--heading);text-align:center;border:1px solid #ffffff70;box-shadow:0 6px 18px #02183a14}
+.quiz.inWorld .quizhead{top:var(--headY);height:2.8em;font-size:var(--overline);background:var(--strip);padding:0 1em;gap:.6em;border-radius:1.35em 1.35em 0 0;border-bottom:none;white-space:nowrap}
+.track .quiz.inWorld .quizhead span,.track .quiz.inWorld .quizhead strong{color:white;padding:0;background:none}
+.quiz.inWorld .quizhead strong{font-size:1.1em;min-width:2.8em}
+.quiz.inWorld .quizhead .timer{background:#010d3557;height:.43em}
+.quiz.inWorld .quizhead .timer b{background:linear-gradient(90deg,#38bfff,#55ffcd)}
+.quiz.inWorld .quizhead .prize{display:inline;color:#ffe47f;border-left:1px solid #ffffff45;font-style:normal;font-weight:700;padding-left:.7em}
+#race .quiz.inWorld h2{top:calc(var(--headY) + var(--overline)*2.8 - 1px);font-size:var(--text);line-height:1.3;min-height:1.3em;box-sizing:content-box;width:calc(var(--heading) - 40px);padding:.44em 19px .55em;background:var(--surface);border-top-color:#ffffff30;border-radius:0 0 .82em .82em;font-weight:900;overflow-wrap:anywhere}
+#race .quiz.inWorld .answers{top:var(--top);width:var(--width);gap:var(--rowGap) var(--gap);grid-template-columns:repeat(4,minmax(0,1fr));isolation:isolate}
+#race .quiz.inWorld.pairRows .answers{grid-template-columns:repeat(2,minmax(0,1fr))}
+.quiz.inWorld .answers button{--tone:#008cb8;--edge:#59f5ff;--shade:#094471}
+.quiz.inWorld .answers button:nth-child(2){--tone:#7962da;--edge:#deb4ff;--shade:#41237e}
+.quiz.inWorld .answers button:nth-child(3){--tone:#008f80;--edge:#75ffd5;--shade:#07515c}
+.quiz.inWorld .answers button:nth-child(4){--tone:#d0572f;--edge:#ffbf65;--shade:#862c31}
+#race .quiz.inWorld .answers button{
+  position:relative;justify-content:center;align-items:center;height:var(--cardH);font-size:var(--option);padding:.34em 10px 0;line-height:1.16;
+  background:var(--surface);border:.07em solid var(--edge);border-radius:.63em;
+  box-shadow:inset 0 1px 0 #ffffff59,inset 0 -.08em .22em #ffffff1f,0 0 0 1px #031e4c4f,0 .16em .42em #04163940;
+  text-align:center;gap:0;transition:transform .16s,box-shadow .16s;touch-action:none;overflow:visible;
+}
+#race .quiz.inWorld .answers i{display:flex;position:absolute;top:0;left:50%;transform:translate(-50%,-61%);width:2.4em;height:1.48em;color:#fff;background:linear-gradient(var(--tone),var(--shade));border:.09em solid #fffc;box-shadow:0 .12em .12em #03124144;border-radius:1em;font-size:.74em;line-height:1}
+#race .quiz.inWorld .answers span{position:relative;font-weight:900;max-width:100%;overflow-wrap:anywhere;line-height:1.16}
+#race .quiz.inWorld .answers button:before,#race .quiz.inWorld .answers button:after{content:'';position:absolute;pointer-events:none;z-index:-1}
+#race .track:not(.airborne) .inWorld .answers button:before{top:calc(100% + .07em);opacity:.62;width:68%;height:calc(var(--cardH)*.31);left:16%;background:linear-gradient(90deg,#193762 0 2%,#f3faff 2% 5%,var(--tone) 5% 9%,#18325a 9% 11%,transparent 11% 89%,#18325a 89% 91%,#f3faff 91% 94%,var(--tone) 94% 98%,#193762 98%);border-bottom:.1em solid var(--shade);border-radius:0 0 .45em .45em}
+#race .track:not(.airborne) .inWorld .answers button:after{top:130%;width:90%;height:12%;background:#09244830;border-radius:50%;filter:blur(2px)}
+#race .track:not(.airborne) .inWorld.pairRows .answers button:nth-child(-n+2):before,#race .track:not(.airborne) .inWorld.pairRows .answers button:nth-child(-n+2):after{display:none}
+#race .airborne .inWorld .answers button{border-radius:.2em .94em .2em .94em;box-shadow:0 0 .42em color-mix(in srgb,var(--edge) 33%,transparent),inset 0 1px 0 #fff4,inset 0 -.13em .28em #fff1}
+#race .airborne .inWorld .answers button:before{inset:8% -4%;border-inline:.1em solid var(--edge);border-radius:0 .55em;opacity:.85}
+#race .airborne .inWorld .answers button:after{top:112%;opacity:.7;height:19%;width:80%;border-radius:50%;border:2px solid var(--edge);box-shadow:0 0 .55em var(--tone),inset 0 0 .45em var(--tone);background:radial-gradient(ellipse,var(--edge),transparent 65%)}
+#race .airborne .inWorld.pairRows .answers button:nth-child(-n+2):after{display:none}
+#race .quiz.inWorld .answers button:is(.pointed,:focus-visible){transform:translateY(-.18em);border-color:#fffde9;box-shadow:0 0 0 .12em #ffbd25,0 0 .68em #ffcf49b3,inset 0 0 .5em #ffda552b}
+#race .quiz.inWorld .answers button.pointed u{display:block;position:absolute;top:111%;width:1.13em;height:.5em;background:#ffdd3f;clip-path:polygon(0 0,50% 48%,100% 0,100% 44%,50% 100%,0 44%);filter:drop-shadow(0 2px 3px #311a05)}
+#race .quiz.inWorld .answers button.removed{opacity:.45;filter:grayscale(.8)}
+#race .quiz.inWorld .answers button:is(.good,.bad){--shade:#087851;--tone:#00a478;--edge:#74ffb4;background:color-mix(in srgb,var(--shade) 52%,transparent);border-color:#fff;box-shadow:0 0 0 .12em var(--edge),0 .1em .55em var(--shade)}
+#race .quiz.inWorld .answers button.bad{--tone:#ee5349;--shade:#a02437;--edge:#ffb19b}
+#race .quiz.inWorld.resolved button:not(.good,.bad){opacity:.58}
+#race .quiz.inWorld .routeActor{display:block;position:absolute;width:var(--actor);aspect-ratio:1;left:var(--focus,50%);top:var(--feet);transform:translate(-50%,-50%);pointer-events:none;transition:left .22s cubic-bezier(.21,.85,.32,1);filter:drop-shadow(0 6px 5px #05193963)}
+.track:not(.airborne) .quiz.inWorld .routeActor:before{content:'';position:absolute;bottom:3%;left:22%;width:56%;height:9%;background:#04274054;border-radius:50%;filter:blur(2px)}
+#race .quiz.inWorld.passedGate .routeActor canvas{animation:throughGate .65s .16s ease-in both}
+@keyframes throughGate{0%{transform:scale(1)}45%{transform:translateY(5%) scale(1.05)}100%{transform:translateY(var(--travel,-81%)) scale(.24);opacity:0}}
+#race .quiz.inWorld .explain{bottom:max(2.1%,env(safe-area-inset-bottom));padding:.65em 1.3em;font-size:var(--note);font-weight:650;color:#fff;background:var(--strip);width:max-content;max-width:min(94%,65em);line-height:1.5;border:1px solid #ffffff52;border-radius:2em;text-align:center;box-shadow:0 .35em 1em #04102b26}
+#race .quiz.inWorld.resolved .explain{border-radius:1.1em;max-height:24%;overflow:auto;touch-action:pan-y;background:#04163487}
+.quiz.inWorld .nextTask{justify-content:center}
+#race .quiz.inWorld.hasPick:not(.resolved) .routeConfirm{display:flex;position:absolute;right:3%;top:var(--feet);transform:translateY(-50%);background:#005fc9;color:white;min-height:42px;padding:.54em 1em;border:1px solid #fffd;box-shadow:0 .22em .66em #01184059;border-radius:3em}
+@media(hover:hover){#race .quiz.inWorld .answers button:not(:disabled):hover{filter:brightness(1.1);transform:translateY(-.12em)}}
+@media(pointer:fine){#race .quiz.inWorld.hasPick:not(.resolved,.swiped) .routeConfirm{display:none}}
+@media(prefers-reduced-motion:reduce){#race .quiz.inWorld *{transition:none!important;animation:none!important}}
+body.low #race .quiz.inWorld *{animation:none!important;transition:none!important}
+
+#race .quiz.inWorld.hasPick.rightPick:not(.resolved) .routeConfirm{left:3%;right:auto}
+#race .quiz.inWorld.passedGate .routeActor:before{opacity:0}
+#race .quiz.inWorld .answers button.good{filter:drop-shadow(0 0 .25em #4feaae)}
+#race .quiz.inWorld .routeActor{z-index:1}
+@media(max-width:1020px){.choosing .hud .stats{font-size:.83em}}
+@media(max-width:480px){#race .quiz.inWorld .quizhead{gap:.35em;padding:0 .67em}#race .quiz.inWorld .quizhead .prize{padding-left:.45em}#race .quiz.inWorld .explain{padding:.67em .77em}}
+
+#race .quiz.inWorld .answers button:focus-visible{outline-color:#ffbc1c}
+#race .quiz.inWorld:not(.pairRows) .answers button:not(.pointed,.bad,.good):hover{box-shadow:0 0 0 .08em #fff,0 0 0 .18em var(--tone),0 0 .72em var(--edge)}
+body.low #race .track .quiz.inWorld{--frost:none}
+@media(prefers-reduced-transparency:reduce){
+  #race .track .quiz.inWorld{--surface:#112849;--strip:#071a38;--frost:none}
+  #race .quiz.inWorld.resolved .explain{background:var(--strip)}
+  #race .quiz.inWorld .answers button:is(.good,.bad){background:var(--shade)}
+}
+
+/* 场景答题期间保留教师控制和计时按钮。 */
+#race .track.choosing .hud{z-index:5}
+#race .quiz.inWorld .classPrompt{position:absolute;top:var(--stripTop);left:50%;transform:translateX(-50%);width:var(--heading);margin:0;min-height:2.8em;padding:.25em .7em;gap:.5em;font-size:var(--stripSize);background:#082f54eb;color:#fff;text-shadow:none;border:1px solid #c9faff80}
+#race .quiz.inWorld .classPrompt button{min-height:2.3em;padding:.36em .85em;background:#006f9a;border:1px solid #74ecff73}
+#race .quiz.inWorld.thinking .classPrompt{background:#ffedaf;color:#513000}
+#race .quiz.inWorld.thinking .answers button{opacity:1;background:#112f53bd;color:white}
+#race .quiz.inWorld.thinking .timer b{background:linear-gradient(90deg,#ffae18,#ffdc63)}
+#race .quiz .classPrompt[hidden]{display:none}
+#race .quiz .surgeMessage{color:#ffe67b}
+
+/* 换行时加深底色。超出场景可读范围的选项用整行题卡，滚动时保留计时。 */
+#race .quiz.inWorld.multiline .answers button:not(.good,.bad){background:linear-gradient(130deg,#102f56de,#041b3dd9)}
+#race .quiz.inWorld.multiline .answers span{line-height:1.23;text-wrap:balance}
+#race .quiz:not(.inWorld) .classPrompt{text-shadow:none}
+#race .track .quiz.reading:not(.inWorld){width:min(95%,62em);background:#081f40ee;scroll-padding-top:3.4em;scrollbar-width:thin;scrollbar-color:#a0dcff #082448}
+#race .quiz.reading .quizhead{position:sticky;top:0;z-index:1;background:#0a284d;border-radius:.75em;padding:.24em .55em;box-shadow:0 0 .5em .25em #092344}
+#race .quiz.reading .answers{grid-template-columns:minmax(0,1fr);gap:.48em}
+#race .quiz.reading .answers button{font-size:max(16px,1em);padding:.45em .68em;line-height:1.45;touch-action:pan-y}
+#race .quiz.reading .answers span{overflow-wrap:anywhere;white-space:pre-wrap}
+#race .quiz.reading .explain{font-size:max(15px,.94em)}
+@media(prefers-reduced-transparency:reduce){
+  #race .quiz.inWorld.multiline .answers button:not(.good,.bad),#race .track .quiz.reading:not(.inWorld){background:#102644}
+}

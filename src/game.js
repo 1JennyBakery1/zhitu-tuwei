@@ -32,13 +32,17 @@ const btn=(a,label,cl='',id='')=>`<button data-act="${a}" class="${cl}" data-id=
 const key='knowledgeEscape.';
 const read=(k,v)=>{try{return JSON.parse(localStorage.getItem(key+k))??v}catch{return v}};
 function save(k,v){try{localStorage.setItem(key+k,JSON.stringify(v));return true}catch{notify('浏览器存储空间不足，请先导出课堂包。');return false}}
-let prefs={goal:8,seconds:12,offsets:{},game:'run',pace:1.25,pilots:[0,1],sound:true,tempo:1,low:false,name:'',p2:'',mode:0,id:'',scene:-1,...read('prefs.v1',{})};
+let prefs={display:'auto',abilities:'auto',goal:8,seconds:12,offsets:{},game:'run',pace:1.25,pilots:[0,1],sound:true,tempo:1,low:false,name:'',p2:'',mode:0,id:'',scene:-1,...read('prefs.v1',{})};
 Object.assign(prefs,Classroom.playerNames(prefs.name,prefs.p2));
 prefs.pilots=[0,1].map(i=>Pilots[prefs.pilots?.[i]]?prefs.pilots[i]:i);
 if(![1,1.25,1.45].includes(prefs.pace))prefs.pace=1.25;
 if(![0,1,2].includes(prefs.mode))prefs.mode=0;
+if(!['auto','scene','card'].includes(prefs.display))prefs.display='auto';
+if(!['auto','on','off'].includes(prefs.abilities))prefs.abilities='auto';
 if(!['run','flight','dive'].includes(prefs.game))prefs.game='run';
 const flying=()=>prefs.game==='flight',diving=()=>prefs.game==='dive',mode=()=>prefs.mode;
+const traitsOn=()=>!diving()&&(prefs.abilities==='on'||prefs.abilities!=='off'&&(match?match.kind==='race'&&!match.duel:mode()!==1));
+const traitId=i=>traitsOn()?prefs.pilots[i]:-1;
 const gameTitle=()=>diving()?'深海下潜':flying()?'飞行突围':'海岛跑酷';
 const defaultName=()=>diving()?'小潜航员':'小飞行员';
 if(!Number.isSafeInteger(prefs.goal)||prefs.goal<0)prefs.goal=8;
@@ -51,7 +55,8 @@ function recordKey(p,index=0){
   const group=(offset+(index===1&&available>n?Math.floor(available/2):0))%available;
   // 提速后障碍排布和时间轴都已改变。旧轨迹原样留存，新的成绩和影子独立比较。
   const suffix=stage===Stages.legacyStage(p)?'':'|stage'+stage;
-  return `v3|${p.id}|${diving()?'dive':flying()?'flight':'run'+prefs.pace}|${n}|${seconds}|${prefs.tempo}|${group}${suffix}|pace2`;
+  const rules=diving()?'':`|route1.${traitId(index)}${flying()?'.'+sceneFor(p):''}`;
+  return `v3|${p.id}|${diving()?'dive':flying()?'flight':'run'+prefs.pace}|${n}|${seconds}|${prefs.tempo}|${group}${suffix}|pace2${rules}`;
 }
 function spanText(t){return t<60?`${t}秒`:Math.floor(t/60)+'分'+(t%60?t%60+'秒':'钟')}
 const estimate=plan=>diving()?Dive.estimate(plan,prefs.tempo):Stages.estimate(plan,flying(),prefs.pace,prefs.tempo);
@@ -86,9 +91,11 @@ let match,lesson,resultPage;
 const home=$('#home'),race=$('#race'),sheet=$('#sheet'),content=$('#content');
 function notify(msg){let toast=$('#toast');if(sheet.open)sheet.append(toast);else document.body.append(toast);toast.hidden=false;toast.textContent=msg;clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>toast.hidden=true,2500)}
 function open(title,html,type='',wide=false){
-  panel=type;$('#sheetTitle').textContent=title;content.innerHTML=html;sheet.classList.toggle('wide',wide);content.scrollTop=0;
+  panel=type;sheet.dataset.panel=type;
+  const mark=({settings:'settings',pilots:diving()?'sub':flying()?'jet':'run',pause:'pause',result:'trophy',history:'trophy',roster:'dice',length:'adjust',help:'help'})[type]||'book';
+  $('#sheetTitle').innerHTML=icon(mark)+'<span>'+esc(title)+'</span>';content.innerHTML=html;sheet.classList.toggle('wide',wide);content.scrollTop=0;
   if(!sheet.open)sheet.showModal();
-  $(type==='pause'?'#content [data-act="resume"]':'.close').focus({preventScroll:true});
+  $(type==='pause'?'#content [data-act="resume"]':'#sheetTitle').focus({preventScroll:true});
 }
 function close(){if(panel==='pilots'){trial=null;stopAudio()}sheet.close();panel='';$('#toast').hidden=true;document.body.append($('#toast'))}
 function dismiss(){
@@ -221,11 +228,12 @@ function fit(){
     const bottom=r.s.dive&&width>height*1.21?panelBottom:Math.max(panelBottom,statsBottom);
     if(r.s.dive)r.canvas._hud=(bottom-top+parseFloat(getComputedStyle(r.el).fontSize)*3)/height;
     r.el.style.setProperty('--after-hud',Math.ceil(bottom-top)+'px');
+    RouteQuiz.layout(r,prefs.display);
   }
   lastDraw=-1;
 }
 function goHome(){release();stopAudio();close();screen='home';match=null;resultPage=lesson=null;paused=false;sessions=[];race.replaceChildren();race.hidden=true;home.hidden=false;select(prefs.id);fit()}
-function demo(level){const d=Run.start(level,prefs.tempo,prefs.pace);while(d.phase!=='done'){
+function demo(level){const d=Run.start(level,prefs.tempo,prefs.pace,traitId(0));while(d.phase!=='done'){
   const o=level.obstacles[d.ob];if(o&&o.z-d.z<8&&o.lanes.includes(d.laneTarget)&&d.turn>=Run.TURN_SECONDS){Run.move(d,Math.sign(o.free-d.laneTarget))}
   if(d.phase==='question'&&d.elapsedMs-d.askMs>=5000)Run.answer(d,level.gates[d.gate].question.correctIndex);Run.tick(d,.05);d.events.length=0;
 }return d.trail}
@@ -240,10 +248,10 @@ function start(p=pack,options={}){
   release();close();$('#toast').hidden=true;home.hidden=true;race.hidden=false;screen='race';paused=false;sessions=[];race.replaceChildren();activePack=p;
   const air=flying(),duel=match.duel;race.classList.toggle('duel',duel);race.classList.toggle('groupPlay',match.relay||match.coop);
   for(let i=0;i<(duel?2:1);i++){
-    const s=diving()?Dive.start(p,prefs.tempo,i):air?Flight.start(p,prefs.tempo,i):Run.start(Run.makeLevel(p,i),prefs.tempo,prefs.pace),level=s.level,el=$('#track').content.firstElementChild.cloneNode(true);el.dataset.index=i;race.append(el);decorate(el);
+    const s=diving()?Dive.start(p,prefs.tempo,i):air?Flight.start(p,prefs.tempo,i,traitId(i)):Run.start(Run.makeLevel(p,i),prefs.tempo,prefs.pace,traitId(i)),level=s.level,el=$('#track').content.firstElementChild.cloneNode(true);el.dataset.index=i;race.append(el);decorate(el);
     const at=k=>el.querySelector(k);
     const name=match.names[i]||(duel?'选手 '+(i+1):defaultName());
-    const ghost=match.kind==='race'&&mode()===2?(bestGhost(p)||(s.dive?Dive.demo(p,prefs.tempo):air?Flight.demo(p,prefs.tempo):{trail:demo(level),demo:true})):null;
+    const ghost=match.kind==='race'&&mode()===2?(bestGhost(p)||(s.dive?Dive.demo(p,prefs.tempo):air?Flight.demo(p,prefs.tempo,traitId(i)):{trail:demo(level),demo:true,variant:prefs.pilots[i]})):null;
     const r={el,s,i,name,at,variant:prefs.pilots[i],canvas:at('canvas'),quiz:at('.quiz'),ghost,cache:{},until:0};sessions.push(r);
     el.dataset.pilot=Pilots[r.variant].name;
     if(s.dive)el.dataset.submarine=Dive.names[r.variant];
@@ -309,7 +317,7 @@ function initSteering(r){
     if(r.drag===e.pointerId)r.drag=null;
     r.directions.delete(e.pointerId);
   });
-  const touch=matchMedia('(pointer:coarse)').matches;
+  const touch=matchMedia('(pointer:coarse)').matches;r.touch=touch;
   if(s.dive){
     r.pulseLabel=touch?'发出声呐':`声呐 · ${r.i?'↑':'F'}`;
     if(!r.ghost)flash(r,touch?'拖动潜艇 · 对准鲸尾点声呐':`${duel&&!r.i?'A D':'← →'} 移动 · 对准鲸尾按 ${r.i?'↑':'F'}`,2.8);
@@ -319,7 +327,7 @@ function initSteering(r){
   const hint=touch?'拖动战机 · 点闪电释放脉冲':duel?`${r.i?'← →':'A D'} 移动 · ${r.powerKey} 脉冲`:'← → 移动 · 自动开火 · 躲开红区';
   if(!r.ghost)flash(r,hint,2.6);
 }
-function clearSteering(r){if(r.directions){r.directions.clear();r.drag=null;r.s.goal=r.s.x}}
+function clearSteering(r){if(r.directions){r.directions.clear();if(r.drag!=null&&r.el.hasPointerCapture(r.drag))r.el.releasePointerCapture(r.drag);r.drag=null;r.s.goal=r.s.x}}
 function diveHud(r,change){
   const {s,at}=r,aim=Dive.aim(s),meters=Math.floor(s.z+1e-8);
   change('.coins',s.shells);change('.echoes',s.echoes);
@@ -335,19 +343,28 @@ function diveHud(r,change){
 function flightHud(r,change){
   const {s,at}=r,b=s.boss;
   change('.coins',s.kills);
-  change('.distance span',b?(b.open?'核心暴露':b.name):s.gate===s.level.gates.length?'母舰接近':s.missions[s.section].name);
+  change('.distance span',b?(b.final?'末段封锁':b.open?'核心暴露':b.name):s.gate===s.level.gates.length?'母舰接近':s.missions[s.section].name);
   change('.distance b',b?`装甲 ${Math.ceil(100*b.hp/b.max)}%`:`答题 ${s.gate} / ${s.level.gates.length}`);
   at('.meter b').style.width=100*(b?b.hp/b.max:Math.min(1,s.t/s.level.finishZ))+'%';
   if(b&&!r.cache.boss){r.cache.boss=true;r.el.classList.add('bossFight');at('.meter').querySelectorAll('i').forEach(el=>el.remove())}
-  change('.squadInfo span',`僚机 ${s.wing} / 4`);
-  change('.squadInfo b',b?`剩 ${Math.ceil(s.remaining)} 秒`:s.over?'火力增强':s.twin?'双管主炮':'自动开火');
+  const mult=Flight.lock(s);
+  change('.squadInfo span',b?(mult>1?'锁定 ×'+mult:'瞄准核心'):`僚机 ${s.wing} / 4${s.shield?' · 盾':''}`);
+  change('.squadInfo b',b?`剩 ${Math.ceil(s.remaining)} 秒`:s.over?'火力增强':s.evolution===2?'双翼共鸣':s.evolution?'疾速僚机':s.twin?'双管主炮':'自动开火');
   const power=Math.floor(s.energy);
   if(r.cache.energy!==power){r.cache.energy=power;at('.power span').style.width=power+'%';at('.power').classList.toggle('ready',power===100)}
-  change('.power b',power===100?r.pulseLabel:`脉冲 ${power}%`);
+  const name=s.trait>=0?RouteQuiz.trait(true,s.trait)[2]:'';
+  change('.power b',power===100?(name?name+(r.touch?'':r.i?' · ↑':' · F'):r.pulseLabel):`脉冲 ${power}%`);
 }
 function flash(r,msg,d=1,bad=false){const b=r.at('.effect');b.classList.toggle('bad',bad);b.textContent=msg;r.until=time+d}
 function drive(r,d,key){
-  if(!r||paused||r.s.phase!=='running'||r.s.handoff||match.perfectWinner!=null)return;
+  if(!r||paused||r.s.handoff||r.s.thinking>0||match.perfectWinner!=null)return;
+  if(r.s.phase==='question'){
+    if(!r.s.routeQuiz)return;
+    if(d)RouteQuiz.navigate(r,d);
+    else if(r.choice>=0)answerNow(r,r.choice);
+    return;
+  }
+  if(r.s.phase!=='running')return;
   if(r.s.dive){
     if(r.s.exit)return;
     if(d){if(key!=null)r.directions.set(key,d);Dive.steer(r.s,r.s.x+d*.05)}
@@ -381,10 +398,11 @@ function classPrompt(r){
 }
 function quiz(r){
   const {s}=r,box=r.quiz,q=s.level.gates[s.gate].question,feedback=s.phase==='feedback',a=s.attempts.at(-1);
-  if(!feedback&&box.hidden){
+  if(box.hidden){
     box.classList.remove('quick');box.hidden=false;box.innerHTML=`<div class="quizhead"><span>${s.dive?'深海补给':s.flight?'空中补给':'知识门'} ${s.gate+1} / ${s.level.gates.length}</span><div class="timer"><b></b></div><strong></strong></div><h2>${esc(q.prompt)}</h2><div class="answers">${q.options.map((v,k)=>`<button data-answer="${k}"><i>${r.i?(k+7)%10:k+1}</i><span>${esc(v)}</span></button>`).join('')}</div><div class="explain"></div>`;
     if(match.coop||match.relay)box.insertAdjacentHTML('afterbegin','<div class="classPrompt"></div>');
     box.scrollTop=0;r.cache['.quizhead strong']=null;r.cache.left=null;
+    RouteQuiz.mount(r,match.duel);
   }
   if(match.coop||match.relay){
     const strip=r.at('.classPrompt');
@@ -402,10 +420,15 @@ function quiz(r){
     const msg=a.ok?`${a.quick?'闪电快答！':'答对了！'} +${a.points} 分 · −1 秒 · ${s.combo} 连对`:a.reason==='skip'?'已跳过，不计分':({timeout:'时间到',exclude:'排除了正确项',answer:'答错了'})[a.reason]+' · +2 秒';
     hint.innerHTML=`<b class="${a.ok?'goodText':'badText'}">${msg}</b>${a.rewardText?`<b class="surgeMessage">${a.rewardText}</b>`:''}　${a.ok?'':'正确答案 '+esc(q.options[q.correctIndex])+'。'}${esc(q.explanation)}`;
     if(chapter)hint.insertAdjacentHTML('beforeend',`<div class="nextTask">${icon('star')} 下一段　${chapter.name} · ${goalText(chapter)}</div>`);
-    if(box.scrollHeight>box.clientHeight+4)box.scrollTop=box.scrollHeight;
-  }else if(s.thinking>0)hint.textContent='先独立思考，点名后开始计时。';
-  else if(s.helped)hint.textContent=s.quizLimit?'请队友给出提示，已增加 8 秒。':'请队友讨论后给出提示。';
-  else hint.textContent=`${r.i?'7 / 8 / 9 / 0':'1 / 2 / 3 / 4'} 选答案 · 右键或长按排除（剩 ${2-s.removed.length} 次，每次 +1 秒）`;
+    RouteQuiz.sync(r);
+    if(s.routeQuiz&&(hint.scrollHeight>hint.clientHeight+3||hint.getBoundingClientRect().top<r.at('.answers').getBoundingClientRect().bottom)){
+      RouteQuiz.layout(r,'card');lastDraw=-1;
+    }
+    // 长解析从结论开始读，避免直接跳到末行。
+    if(!s.routeQuiz&&box.scrollHeight>box.clientHeight+4){
+      box.classList.add('reading');box.scrollTop=hint.offsetTop-r.at('.quizhead').offsetHeight-16;
+    }
+  }else RouteQuiz.layout(r,prefs.display);
 }
 function chargeLine(r){
   const {s}=r,fill=s.correct%3,full=s.phase==='feedback'&&s.attempts.at(-1)?.surge;
@@ -439,9 +462,16 @@ function update(r){
       flash(r,s.dive?'碰到水母  +1.8 秒':s.flight?'受击  +1.8 秒':'撞击  +1.8 秒',.9,true);
     }
     if(e==='ready')flash(r,`脉冲就绪 · 点闪电或按 ${r.powerKey}`,1.2);
+    if(e==='clutch')flash(r,s.trait===5?'极限闪避 · 焰羽齐射':'极限闪避 · 额外充能 +12',1.15);
+    if(e==='shieldUp')flash(r,'月弧护航 · 护盾就绪');
+    if(e==='guard')flash(r,'护盾抵挡 · 免罚时');
+    if(e==='relay'&&!s.pulseFlash)flash(r,'中继机击破 · 额外充能 +10');
+    if(e==='slipstream')flash(r,'掠浪擦身 · 冲刺 +1 秒');
+    if(e==='finalWave')flash(r,'最后三成装甲 · 注意封锁方向',1.1);
+    if(e==='evolve')flash(r,s.evolution===2?'双翼共鸣 · 全队火力提升':'疾速僚机 · 僚机射速提升',1.55);
     if(e==='openCore')flash(r,'核心暴露 · 跟紧弱点！',1.65);
     if(e==='boss')flash(r,'母舰来袭 · 对准核心伤害更高',1.9,true);
-    if(e==='pulse'||e==='comboPulse')flash(r,e==='pulse'?'脉冲释放！':'蓄能完成 · 全屏脉冲！',1.2);
+    if(e==='pulse'||e==='comboPulse'){flash(r,e==='pulse'?(s.trait>=0?RouteQuiz.trait(true,s.trait)[2]+' · 脉冲释放':'脉冲释放！'):'蓄能完成 · 全屏脉冲！',1.2)}
     if(e==='victory'||e==='escape'){clearSteering(r);at('.controls').hidden=true;flash(r,e==='victory'?'母舰击破！':'母舰撤离',1.4)}
     if(e==='boost')flash(r,'能量冲刺！');
     if(e==='coin'&&s.energy===20)flash(r,matchMedia('(pointer:coarse)').matches?'能量就绪 · 点下方闪电冲刺':`能量就绪 · ${r.powerKey} 冲刺`,1.4);
@@ -449,13 +479,13 @@ function update(r){
     if(e==='gate'){clearSteering(r);ClassPlay.enter(match,r);r.until=0;at('.effect').textContent='';at('.controls').hidden=true;quiz(r)}
     if(['right','wrong','exclude'].includes(e)&&s.phase!=='running')quiz(r);
     if(e==='right'&&s.attempts.at(-1)?.surge)sound('surge');
-    if(e==='resume'){r.quiz.hidden=true;at('.controls').hidden=false;let a=s.attempts.at(-1);if(a.ok&&!s.exit){
+    if(e==='resume'){r.quiz.hidden=true;RouteQuiz.clear(r);at('.controls').hidden=false;let a=s.attempts.at(-1);if(a.ok&&!s.exit){
       const text=s.dive?(s.combo%2===0?'连对护盾 · 声呐范围扩大':'声呐范围扩大'):s.flight?(s.arrivalPulse?'蓄能脉冲 · 母舰进场时释放':s.correct>4?'满编 · 火力增强':`僚机 +1${s.combo===2?' · 双管主炮':` · 编队 ${s.wing+1} 架`}`):`${a.quick?'闪电快答':'答对了'} · 冲刺 ${a.seconds} 秒`;
-      flash(r,a.rewardText||text,a.rewardText?2:1.4);
+      flash(r,a.rewardText||(s.flight&&s.correct===1&&s.trait>=0?'僚机 +1 · '+RouteQuiz.trait(true,s.trait)[0]+'开启':text),a.rewardText?2:1.4);
     }
     if(match.relay&&s.gate<level.gates.length)handoff(r);
     }
-    if(e==='finish'){at('.effect').textContent='';r.quiz.hidden=true;at('.controls').hidden=true;at('.wait').hidden=sessions.length<2;at('.wait').innerHTML=`<strong>${s.dive?'已抵达海底':s.flight?(s.defeated?'母舰击破':'母舰撤离'):'已抵达终点'}</strong>等待另一位选手…`}
+    if(e==='finish'){at('.effect').textContent='';r.quiz.hidden=true;RouteQuiz.clear(r);at('.controls').hidden=true;at('.wait').hidden=sessions.length<2;at('.wait').innerHTML=`<strong>${s.dive?'已抵达海底':s.flight?(s.defeated?'母舰击破':'母舰撤离'):'已抵达终点'}</strong>等待另一位选手…`}
   }
   s.events.length=0;chargeLine(r);
   const change=(sel,val)=>{if(r.cache[sel]!==val){r.cache[sel]=val;at(sel).textContent=val}};
@@ -540,7 +570,10 @@ function loop(ms){
         DiveView.render(r.canvas,r.s,r.variant,prefs.low||sceneQuality===2,r.shadow);
         r.still=still;
       }
-      else if(r.s.flight)AirView.render(r.canvas,r.s,r.variant,prefs.low||sceneQuality===2,r.shadow);
+      else if(r.s.flight){
+        if(r.s.routeQuiz&&r.still&&!refresh&&r.canvas._sky)continue;
+        AirView.render(r.canvas,r.s,r.variant,prefs.low||sceneQuality===2,r.shadow);r.still=r.s.routeQuiz;
+      }
       else{
         // 选项和倒计时由 DOM 更新。答题、反馈及等待对手时复用已冻结的赛道。
         const still=r.s.phase!=='running';
@@ -566,7 +599,7 @@ function pause(){
 }
 function undoSide(r){
   if(screen!=='paused'||!ClassPlay.undo(match,r,classTools.replace))return;
-  r.el.classList.remove('bossFight','whales');r.still=false;r.cache={};r.until=0;
+  RouteQuiz.clear(r);r.el.classList.remove('bossFight','whales');r.still=false;r.cache={};r.until=0;
   r.at('.wait').hidden=r.at('.handoff').hidden=r.quiz.hidden=true;
   if(r.s.flight)r.at('.meter').innerHTML=r.gateMarks;
   if(match.relay)setRelayHeader(r);
@@ -694,7 +727,7 @@ function settle(){
     if(match.coop)a.routeStars=awards.stars;
     if(!match.practice)history.unshift(a);
     const tags=(a.earned?`<span class="tag warm">积分 +${a.earned}</span>`:'')+(a.turns?.length?`<span class="tag">${new Set(a.turns.map(t=>t.name)).size} 人上场</span>`:'');
-    return `<div class="block"><div class="row between"><b>${entries.length===2?`P${i+1} · `:''}${esc(a.name)} · ${esc(a.title)}</b>${best?'<span class="tag warm">新纪录</span>':''}</div><div class="scorecard"><span class="grade">${a.grade}</span><div><strong class="points">${a.points}</strong> 分<div class="hint">答题 ${s.quizPoints} + ${breakdown} + 时间 ${a.bonus}</div></div></div><div class="summary">${[['计分用时',sec(a.ms)],['答对',a.correct+'/'+a.n],...stats].map(([l,v])=>`<span><small>${l}</small><strong>${v}</strong></span>`).join('')}</div>${a.dive?`<p class="hint">下潜 ${a.depth} 米　碰到水母 ${a.hits} 次　护盾抵挡 ${a.blocked} 次</p>`:''}${stageReport(s,a)}<div class="row">${tags}${a.badges.map(b=>`<span class="tag">${b}</span>`).join('')}${r.errors.length&&!match.coop?btn('retry',`错题重练 (${r.errors.length})`,'',i):''}</div>${a.flight||a.dive?ghostSummary(r,a):match.kind==='race'&&mode()===2&&prev?`<p class="hint">上次最佳 ${prev.points} 分 · ${sec(prev.ms)}</p>`:''}<details style="margin-top:1em" ${sessions.length===1&&!classPlay?'open':''}><summary>逐题回顾</summary>${review(s)}</details></div>`;
+    return `<div class="block"><div class="row between"><b>${entries.length===2?`P${i+1} · `:''}${esc(a.name)} · ${esc(a.title)}</b>${best?'<span class="tag warm">新纪录</span>':''}</div><div class="scorecard"><span class="grade">${a.grade}</span><div><strong class="points">${a.points}</strong> 分<div class="hint">答题 ${s.quizPoints} + ${breakdown} + 时间 ${a.bonus}</div></div></div><div class="summary">${[['计分用时',sec(a.ms)],['答对',a.correct+'/'+a.n],...stats].map(([l,v])=>`<span><small>${l}</small><strong>${v}</strong></span>`).join('')}</div>${a.dive?`<p class="hint">下潜 ${a.depth} 米　碰到水母 ${a.hits} 次　护盾抵挡 ${a.blocked} 次</p>`:''}${a.dive?'':`<p class="skillReport">${a.trait>=0?RouteQuiz.trait(!!a.flight,a.trait)[0]:'统一性能'}　${a.flight?`核心锁定 ${a.accuracy}%　主动闪避 ${a.dodgeCount} 次　极限闪避 ${a.dodges} 次`:`擦身 ${a.dodges} 次　护盾抵挡 ${a.blocks} 次`}</p>`}${stageReport(s,a)}<div class="row">${tags}${a.badges.map(b=>`<span class="tag">${b}</span>`).join('')}${r.errors.length&&!match.coop?btn('retry',`错题重练 (${r.errors.length})`,'',i):''}</div>${a.flight||a.dive?ghostSummary(r,a):match.kind==='race'&&mode()===2&&prev?`<p class="hint">上次最佳 ${prev.points} 分 · ${sec(prev.ms)}</p>`:''}<details style="margin-top:1em" ${sessions.length===1&&!classPlay?'open':''}><summary>逐题回顾</summary>${review(s)}</details></div>`;
   }).join('');
   if(!match.practice){history=history.slice(0,30);save('history.v1',history)}
   let title=entries.some(a=>a.early)?'提前结算':entries[0].dive?'下潜完成 · 鲸歌回应':entries[0].flight?(entries[0].defeated?'突围成功 · 母舰击破':'飞行结束 · 母舰撤离'):'挑战完成';
@@ -720,13 +753,19 @@ function choosePilot(){
   open(diving()?'选择专属潜艇':flying()?'选择专属战机':'选择角色',`<div class="pilotLayout ${diving()?'subDock':flying()?'hangar':''}"><div class="lineup">${duel?`<div class="pickPlayer">${btn('selectPlayer','P1','','0')}${btn('selectPlayer','P2','','1')}</div>`:''}
     <div class="squad">${Pilots.map((h,i)=>`<button class="candidate" style="--tone:${h.color}" data-act="setPilot" data-id="${i}">${flying()?`<canvas class="modelShot" width="396" height="280" data-model="${i}"></canvas>`:''}<img src="${diving()?DiveView.models[i]:h.image}" draggable="false" alt=""><span><b>${h.name}</b><small>${diving()?Dive.names[i]:flying()?Aircraft.models[i].name:h.kind}</small></span><i>${icon('check')}</i></button>`).join('')}</div></div>
     <div class="demo"><div class="tryTrack"><canvas id="trial"></canvas><b id="demoTitle"></b></div><div class="tryModes">${(diving()?['下潜','声呐','护盾']:flying()?['单机','编队','强化']:['跑步','冲刺','闪电快答']).map((v,i)=>btn('previewMove',v,'',i)).join('')}</div></div></div>
-    <div class="row between"><small class="grow">${duel?'点 P1、P2 分别选人。':''}${diving()?'点选潜艇和动作可试听。六艘潜艇的速度和声呐范围相同。':flying()?'点选战机试听炮声。六架战机的伤害和速度相同。':'点选角色或动作试听。'+Run.QUICK_SECONDS+' 秒内答对触发金色冲刺。'}</small>${btn('savePilots','确认选择','primary')}</div>`,'pilots',true);
+    ${diving()?'':'<div class="skillPanel" aria-live="polite"></div>'}
+    <div class="row between"><small class="grow">${duel?'点 P1、P2 分别选人。':''}${diving()?'点选潜艇和动作可试听。六艘潜艇的速度和声呐范围相同。':traitsOn()?(flying()?'首次答对开启专属能力。点战机可试听炮声。':'点角色可试听。3 秒内答对触发金色冲刺。'):'当前使用统一性能，可在游戏设置中启用特性。'}</small>${btn('savePilots','确认选择','primary')}</div>`,'pilots',true);
   if(flying())$$('.modelShot').forEach(el=>Aircraft.draw(el.getContext('2d'),+el.dataset.model,198,136,2.39,0,false,0,true));
   trial.canvas=$('#trial');Scenery.fit(trial.canvas,prefs.low);updateTrial();
 }
 function updateTrial(){
   const {player,picks,action}=trial,h=Pilots[picks[player]];
   const ship=Aircraft.models[picks[player]];
+  if(!diving()){
+    const [name,detail,active,desc]=RouteQuiz.trait(flying(),picks[player]);
+    $('.skillPanel').innerHTML=`<div><b>${name}</b> ${detail}</div>${active?`<div><b>${active}</b> ${desc}</div>`:''}`;
+    if(trial.flight){trial.flight.evolution=action;trial.flight.trait=traitsOn()?picks[player]:-1}
+  }
   $('#demoTitle').textContent=diving()?h.name+' · '+Dive.names[picks[player]]:flying()?ship.name+' · '+ship.weapon:h.name+' · '+h.kind;
   for(const [name,active] of [['selectPlayer',player],['setPilot',picks[player]],['previewMove',action]]){
     $$(`[data-act="${name}"]`).forEach((el,i)=>{
@@ -834,7 +873,7 @@ function help(){
     flight:flying(),dive:diving(),variant:prefs.pilots[0],pace:prefs.pace,duel:mode()===1,tap:()=>sound('tap')});
 }
 function readSettings(){
-  return {pace:+$('#speed').value,tempo:+$('#pace').value,low:$('#low').checked,sound:$('#music').checked,perfect:$('#perfectWin').checked,ranked:$('#countRanks').checked};
+  return {display:$('#quizDisplay').value,abilities:$('#abilities').value,pace:+$('#speed').value,tempo:+$('#pace').value,low:$('#low').checked,sound:$('#music').checked,perfect:$('#perfectWin').checked,ranked:$('#countRanks').checked};
 }
 function saveSettings(changes){
   const next={...prefs,...changes};
@@ -844,11 +883,13 @@ function saveSettings(changes){
   close();select(pack.id);fit();classTools.back();
 }
 function settings(values=prefs){
-  open('游戏设置',`<div class="block row between"><span><b>对局设置</b><br><small>难度 ${prefs.stage} · ${planFor(pack).n} 题 · ${limitText(prefs.seconds)}</small></span>${btn('length','调整难度、题数与限时')}</div><div ${flying()||diving()?'hidden':''}><div class="block row between"><b>跑步速度</b><select id="speed">${[[1,'课堂 · 1 倍'],[1.25,'疾跑 · 1.25 倍'],[1.45,'极速 · 1.45 倍']].map(([k,n])=>`<option value="${k}" ${values.pace===k?'selected':''}>${n}</option>`).join('')}</select></div><p class="hint">跑速同时影响普通跑和冲刺。各档最佳成绩与影子轨迹分开保存。</p></div><div class="block row between"><b>答题反馈停留时间</b><select id="pace">${['快速','标准','舒缓'].map((v,i)=>`<option value="${i}" ${values.tempo===i?'selected':''}>${v}</option>`).join('')}</select></div><label class="block row between">双人和接力满分即胜<input type="checkbox" id="perfectWin" ${values.perfect?'checked':''}></label><label class="block row between">实名选手及团队计入积分榜<input type="checkbox" id="countRanks" ${values.ranked!==false?'checked':''}></label><label class="block row between">轻量动效<input type="checkbox" id="low" ${values.low?'checked':''}></label><label class="block row between">游戏音效<input type="checkbox" id="music" ${values.sound?'checked':''}></label><p class="hint">轻量模式会关闭撞击震动、减少粒子并降低画面分辨率。题库和成绩保存在当前浏览器，换电脑前可以导出课堂包。</p><div class="row">${btn('pack','导出课堂包')}${btn('import','导入课堂包')} ${btn('savePrefs','保存设置','primary')}</div>`,'settings');
+  const selectRule=(id,label,value,choices)=>`<label class="block row between"><b>${label}</b><select id="${id}">${choices.map(([key,name])=>`<option value="${key}" ${value===key?'selected':''}>${name}</option>`).join('')}</select></label>`;
+  const routeSettings=`<div ${diving()?'hidden':''}>${selectRule('quizDisplay','答题展示',values.display,[['auto','智能切换'],['scene','场景优先'],['card','经典题卡']])}${selectRule('abilities','角色特性',values.abilities,[['auto','单人和影子开启'],['on','全部开启'],['off','统一性能']])}<p class="hint">长题自动切换题卡。双人默认统一性能，不同特性的成绩单独保存。</p></div>`;
+  open('游戏设置',`<div class="block row between"><span><b>对局设置</b><br><small>难度 ${prefs.stage} · ${planFor(pack).n} 题 · ${limitText(prefs.seconds)}</small></span>${btn('length','调整难度、题数与限时')}</div>${routeSettings}<div ${flying()||diving()?'hidden':''}><div class="block row between"><b>跑步速度</b><select id="speed">${[[1,'课堂 · 1 倍'],[1.25,'疾跑 · 1.25 倍'],[1.45,'极速 · 1.45 倍']].map(([k,n])=>`<option value="${k}" ${values.pace===k?'selected':''}>${n}</option>`).join('')}</select></div><p class="hint">跑速同时影响普通跑和冲刺。各档最佳成绩与影子轨迹分开保存。</p></div><div class="block row between"><b>答题反馈停留时间</b><select id="pace">${['快速','标准','舒缓'].map((v,i)=>`<option value="${i}" ${values.tempo===i?'selected':''}>${v}</option>`).join('')}</select></div><label class="block row between">双人和接力满分即胜<input type="checkbox" id="perfectWin" ${values.perfect?'checked':''}></label><label class="block row between">实名选手及团队计入积分榜<input type="checkbox" id="countRanks" ${values.ranked!==false?'checked':''}></label><label class="block row between">轻量动效<input type="checkbox" id="low" ${values.low?'checked':''}></label><label class="block row between">游戏音效<input type="checkbox" id="music" ${values.sound?'checked':''}></label><p class="hint">轻量模式会关闭撞击震动、减少粒子并降低画面分辨率。题库和成绩保存在当前浏览器，换电脑前可以导出课堂包。</p><div class="row">${btn('pack','导出课堂包')}${btn('import','导入课堂包')} ${btn('savePrefs','保存设置','primary')}</div>`,'settings');
 }
-function scores(){open('成绩记录',`<div class="row between">${btn('classRanks','班级积分榜')}${recentLessons().length?btn('recentLesson','本班匿名讲评'):''}<b>本机最近 ${history.length} 条</b>${btn('csv','导出 CSV','primary')}</div>${!history.length?'<div class="empty">完成一局后，这里会记录得分、用时和正确率。</div>':history.map((a,i)=>`<div class="block"><div class="row between"><b>${a.className?esc(a.className)+' · ':''}${esc(a.name)} · ${esc(a.title)}</b><span class="tag warm">${esc(a.grade)}　${Number(a.points)} 分</span>${Array.isArray(a.mistakes)&&a.mistakes.length?btn('historyLesson','匿名讲评','',i):''}</div><p class="hint">${esc(a.mode)} · ${Stages.validStage(a.stage)?'难度 '+a.stage+' · ':''}${esc(a.pilot||"赤尾")} ${a.flight||a.dive?'':`· ${Number(a.pace)||1} 倍`} · ${esc(a.date)}　计分 ${sec(Number(a.ms))}　${Number.isFinite(a.actualMs)?`实际 ${sec(a.actualMs)}　${Number(a.goal)} 题 · ${limitText(Number(a.seconds))}　阶段星 ${Number(a.stars)}/${Number(a.possible)}　`:''}答对 ${Number(a.correct)}/${Number(a.n)}　${a.dive?`下潜 ${Number(a.depth)} 米　金贝 ${Number(a.shells)}　回声 ${Number(a.echoes)}　水母罚时 ${Number(a.hits)} 次　护盾抵挡 ${Number(a.blocked)} 次 ${a.early?'提前结算':''}`:a.flight?`击落 ${Number(a.kills)}　受击 ${Number(a.hits)}　${a.early?'提前结算':a.defeated?'母舰击破':'母舰撤离'}`:`碎片 ${Number(a.chips)}　碰撞 ${Number(a.hits)} ${a.early?'提前结算':''}`}</p></div>`).join('')}`,'history')}
+function scores(){open('成绩记录',`<div class="row between">${btn('classRanks','班级积分榜')}${recentLessons().length?btn('recentLesson','本班匿名讲评'):''}<b>本机最近 ${history.length} 条</b>${btn('csv','导出 CSV','primary')}</div>${!history.length?'<div class="empty">完成一局后，这里会记录得分、用时和正确率。</div>':history.map((a,i)=>`<div class="block"><div class="row between"><b>${a.className?esc(a.className)+' · ':''}${esc(a.name)} · ${esc(a.title)}</b><span class="tag warm">${esc(a.grade)}　${Number(a.points)} 分</span>${Array.isArray(a.mistakes)&&a.mistakes.length?btn('historyLesson','匿名讲评','',i):''}</div><p class="hint">${esc(a.mode)} · ${Stages.validStage(a.stage)?'难度 '+a.stage+' · ':''}${esc(a.pilot||"赤尾")} ${a.trait==null?'':a.trait<0?' · 统一性能':' · '+esc(RouteQuiz.trait(!!a.flight,a.trait)?.[0])} ${a.flight||a.dive?'':`· ${Number(a.pace)||1} 倍`} · ${esc(a.date)}　计分 ${sec(Number(a.ms))}　${Number.isFinite(a.actualMs)?`实际 ${sec(a.actualMs)}　${Number(a.goal)} 题 · ${limitText(Number(a.seconds))}　阶段星 ${Number(a.stars)}/${Number(a.possible)}　`:''}答对 ${Number(a.correct)}/${Number(a.n)}　${a.dive?`下潜 ${Number(a.depth)} 米　金贝 ${Number(a.shells)}　回声 ${Number(a.echoes)}　水母罚时 ${Number(a.hits)} 次　护盾抵挡 ${Number(a.blocked)} 次 ${a.early?'提前结算':''}`:a.flight?`击落 ${Number(a.kills)}　受击 ${Number(a.hits)}　${a.accuracy==null?'':`锁定 ${Number(a.accuracy)}%　极限闪避 ${Number(a.dodges)} 次　`}${a.early?'提前结算':a.defeated?'母舰击破':'母舰撤离'}`:`碎片 ${Number(a.chips)}　碰撞 ${Number(a.hits)} ${a.early?'提前结算':''}`}</p></div>`).join('')}`,'history')}
 function download(name,data,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type}));a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),3000)}
-function csv(){if(!history.length)return notify('还没有比赛记录');const rows=[['时间','姓名','题库','模式','评价','总分','计分用时（秒）','答对','总题数','正确率','碎片','碰撞','提前结算','角色','跑速倍率','击落','受击','僚机','母舰','实际用时（秒）','计划题数','每题限时（秒）','题组起始题号','获得星数','总星数','下潜深度（米）','金贝','回声','水母罚时次数','护盾抵挡次数','游戏难度','班级','闯关星','积分','作答顺序'],...history.map(a=>[a.date,a.name,a.title,a.mode,a.grade,a.points,(a.ms/1000).toFixed(2),a.correct,a.n,Math.round(a.ratio*100)+'%',a.chips??'',a.flight||a.dive?'':a.hits,a.early?'是':'否',a.pilot||'赤尾',a.flight||a.dive?'':Number(a.pace)||1,a.kills??'',a.flight?a.hits:'',a.wing??'',a.flight?(a.early?'提前结算':a.defeated?'击破':'撤离'):'',Number.isFinite(a.actualMs)?(a.actualMs/1000).toFixed(2):'',a.goal??'',a.seconds===0?'不限时':a.seconds??'',Number.isFinite(a.offset)?a.offset+1:'',a.stars??'',a.possible??'',a.depth??'',a.shells??'',a.echoes??'',a.dive?a.hits:'',a.blocked??'',a.stage??'',a.className??'',a.routeStars??'',a.earned??'',Array.isArray(a.turns)?a.turns.map(t=>String(t?.name||'')+(t?.ok?'✓':'×')+(t?.helped?'（求助）':'')).join('、'):''])];download('知途突围-课堂成绩.csv',Banks.csv(rows),'text/csv;charset=utf-8')}
+function csv(){if(!history.length)return notify('还没有比赛记录');const rows=[['时间','姓名','题库','模式','评价','总分','计分用时（秒）','答对','总题数','正确率','碎片','碰撞','提前结算','角色','跑速倍率','击落','受击','僚机','母舰','实际用时（秒）','计划题数','每题限时（秒）','题组起始题号','获得星数','总星数','下潜深度（米）','金贝','回声','水母罚时次数','护盾抵挡次数','游戏难度','班级','闯关星','积分','作答顺序','角色特性','核心锁定率','主动闪避','极限闪避或擦身'],...history.map(a=>[a.date,a.name,a.title,a.mode,a.grade,a.points,(a.ms/1000).toFixed(2),a.correct,a.n,Math.round(a.ratio*100)+'%',a.chips??'',a.flight||a.dive?'':a.hits,a.early?'是':'否',a.pilot||'赤尾',a.flight||a.dive?'':Number(a.pace)||1,a.kills??'',a.flight?a.hits:'',a.wing??'',a.flight?(a.early?'提前结算':a.defeated?'击破':'撤离'):'',Number.isFinite(a.actualMs)?(a.actualMs/1000).toFixed(2):'',a.goal??'',a.seconds===0?'不限时':a.seconds??'',Number.isFinite(a.offset)?a.offset+1:'',a.stars??'',a.possible??'',a.depth??'',a.shells??'',a.echoes??'',a.dive?a.hits:'',a.blocked??a.blocks??'',a.stage??'',a.className??'',a.routeStars??'',a.earned??'',Array.isArray(a.turns)?a.turns.map(t=>String(t?.name||'')+(t?.ok?'✓':'×')+(t?.helped?'（求助）':'')).join('、'):'',a.trait==null?'':a.trait<0?'统一性能':RouteQuiz.trait(!!a.flight,a.trait)?.[0]||'',a.accuracy==null?'':a.accuracy+'%',a.dodgeCount??'',a.dodges??''])];download('知途突围-课堂成绩.csv',Banks.csv(rows),'text/csv;charset=utf-8')}
 const classTools=createClassTools({$, $$,btn,esc,icon,stars,limitText,read,saveImport,notify,open,close,
   getPrefs:()=>prefs,getPlan:planFor,getBank:()=>pack,gameTitle,library,lengthPanel,start,download,
   getHistory:()=>history,applyHistory:rows=>{history=rows},
@@ -1153,7 +1194,7 @@ function removeChoice(b){
 }
 document.addEventListener('pointerdown',e=>{
   const b=e.target.closest('button');if(!b||b.disabled)return;
-  if(b.hasAttribute('data-drive')){if(e.button===0){const r=owner(b);if(r.s.flight||r.s.dive)b.setPointerCapture(e.pointerId);drive(r,+b.dataset.drive,e.pointerId)}return}
+  if(b.hasAttribute('data-drive')){if(e.button===0){const r=owner(b);if(b.matches('.routeConfirm'))return;if(r.s.flight||r.s.dive)b.setPointerCapture(e.pointerId);drive(r,+b.dataset.drive,e.pointerId)}return}
   if(!b.hasAttribute('data-answer')||paused||e.button!==0)return;
   const id=e.pointerId;suppressed.delete(b);release(id);
   holds.set(id,{b,x:e.clientX,y:e.clientY,timer:setTimeout(()=>{removeChoice(b);release(id)},465)});
@@ -1167,7 +1208,7 @@ document.addEventListener('click',e=>{
   if(b.dataset.game&&screen==='home'){prefs.game=b.dataset.game;select(pack.id);remember();sound('tap');return}
   if(b.dataset.mode!=null){prefs.mode=+b.dataset.mode;select(pack.id);remember();sound('tap');if(mode()===2)notify(bestGhost(pack)?'挑战最佳成绩的影子':diving()?'示范影子将与你一起下潜':flying()?'示范影子将与你一起飞行':'首次挑战会与示范影子同跑');return}
   if(b.hasAttribute('data-answer')){if(!paused&&(!suppressed.has(b)||e.detail===0))answerNow(owner(b),+b.dataset.answer);suppressed.delete(b);return}
-  if(e.detail===0&&b.hasAttribute('data-drive'))drive(owner(b),+b.dataset.drive);
+  if((e.detail===0||b.matches('.routeConfirm'))&&b.hasAttribute('data-drive'))drive(owner(b),+b.dataset.drive);
   act(b.dataset.act,b.dataset.id);
 });
 $('#file').addEventListener('change',e=>readFile(e.target.files[0]));
@@ -1204,8 +1245,8 @@ window.addEventListener('keydown',e=>{
   if(k==='Escape'||k==='KeyP'){e.preventDefault();pause();return}
   if(k==='KeyR'&&sessions.some(r=>r.s.phase==='running')){e.preventDefault();start(activePack,match.options);return}
   const duel=sessions.length===2;
-  if((flying()||diving())&&k==='Space'){e.preventDefault();drive(sessions[0],0);return}
-  if(duel&&verticalDirection(e)===-1){e.preventDefault();drive(sessions[1],0);return}
+  if((flying()||diving()||sessions[0].s.routeQuiz)&&k==='Space'){e.preventDefault();drive(sessions[0],0);return}
+  if(duel&&verticalDirection(e)===-1){e.preventDefault();drive(sessions[duel?1:0],0);return}
   const keys={KeyA:-1,KeyD:1,KeyF:0,ArrowLeft:-1,ArrowRight:1,ShiftRight:0};
   if(k in keys){e.preventDefault();drive(sessions[duel&&(k.startsWith('Arrow')||k==='ShiftRight')?1:0],keys[k],k);return}
   const b=['Digit1','Digit2','Digit3','Digit4'].indexOf(k),p2=['Digit7','Digit8','Digit9','Digit0'].indexOf(k),n=['Numpad1','Numpad2','Numpad3','Numpad4'].indexOf(k);

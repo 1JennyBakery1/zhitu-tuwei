@@ -79,6 +79,7 @@ function create(ctx){
         }else if(e==='resume'&&s.attempts.at(-1)?.ok)play('join',.78,s.x);
         else if((e==='pulse'||e==='comboPulse')&&!s.exit)play('pulse',.85);
         else if(e==='hit')play('hit',.93,s.x);
+        else if(['clutch','shieldUp','guard'].includes(e))play('join',.66,s.x,0,1.33);
         else if(['warn','ready','boss','victory','escape'].includes(e))play(e,.8);
       }
     }

@@ -16,7 +16,7 @@ function render(canvas,g,variant,low,ghost){
  const cx=W*(show&&!portrait?(W/H<1.16?.754:.725):.5),t=g.t;
  const model=Aircraft.models[variant],[lamp,rail,accent]=themes[g.zone];
  const neon=g.boss?.open?'#ff9065':g.section===2?'#ffdc62':g.section===1?'#93aaff':lamp;
- const pan=g.x*(half-dragWidth(W,H));
+ const pan=g.routeQuiz?0:g.x*(half-dragWidth(W,H));
  c.save();c.lineJoin='round';c.lineCap='round';
  if(!Scenery.backdrop(canvas,c,'orbit',g.zone,-g.x*.9,.20)){
    c.fillStyle='#0a1642';c.fillRect(0,0,W,H);
@@ -217,11 +217,21 @@ function drone(e,g){
   // 弹着时机体后坐，母舰只做很小的震颤，以免弱点位置跳动。
   const recoil=e.flash>0&&Art.canShake(low)?(e.flash/.075)**2*w*(boss?.009:.09):0;
   FoeArt.draw(c,e,g,x,y-recoil,w,low);
+  if(e.frost||e.armor){
+    const col=e.frost?'#a6fbff':'#ffe566';
+    oval(col+'22',x,y,w*.54,w*.34,col,2*U);
+    if(e.armor)label('+',x,y-w*.38,19*U,col);
+  }
+  if(boss&&e.z<.88){
+    const mult=Flight.lock(g),on=mult>1,col=on?'#fffc68':'#e9faff',r=w*(on?.124:.155);
+    for(let k=0;k<4;k++)arc(x,y,r,k*tau/4+.27,k*tau/4+1.25,col,(on?3.6:2)*U);
+    if(on)label('×'+mult,x,y+r+14*U,21*Math.max(U,.72),col);
+  }
   if(fading)c.restore();
 }
  function missile(q){
    const [x,y,f]=pos(q.x,q.z),[a,b]=pos(q.x-q.dx*.034,q.z-.034);
-   const col=q.wing?model.jet:model.aura,core=q.wing?'#dbffff':model.core;
+   const col=q.flare?'#ff5826':q.wing?model.jet:model.aura,core=q.flare?'#fff86d':q.wing?'#dbffff':model.core;
    const r=Math.max(.72,U*f)*(q.wing?2.7:q.hot?7.4:6.1),turn=Math.atan2(x-a,b-y);
    if(!low){
      let X=x,Y=y;
@@ -358,6 +368,7 @@ function drone(e,g){
  else if(g.exit&&g.defeated)Art.shake(c,W,H,1-(g.outroMs||0)/400,low,1,.57);
  runway();
  if(show){showcase();c.restore();return}
+ if(g.routeQuiz){c.restore();return}
  if(ghost)drawGhost();
  for(const h of g.hazards)warning(h);
  for(const q of g.shots)missile(q);
@@ -369,6 +380,28 @@ function drone(e,g){
    Aircraft.draw(c,variant,a,b+size*(preview?14:19),size*(preview?.302:.334),g.tilt,g.over,t+u,low,true);
  }
  const [x,y]=pos(g.x,0);
+ // 分离式翼梢与本体同步侧倾，第二阶段在外侧增设金色导流片。
+ if(g.evolution){
+   const paired=g.evolution===2,bright=paired?'#ffdf68':model.jet;
+   local(x,y,size,g.tilt*.17);c.scale(Math.cos(g.tilt*.66),1);c.transform(1,-g.tilt*.28,0,1,0,0);
+   for(const side of [-1,1]){
+     c.save();c.scale(side,1);c.translate(2*Math.sin(t*3),0);
+     if(!low)light(78,9,34,model.aura+'83');
+     poly('#122345',[53,11,66,-1,80,-18,78,8,91,30,69,24,56,20],'#061530',2);
+     poly(grad(-14,38,white,model.jet,model.paint),[58,11,78,-13,73,8,84,25,69,20],white,1);
+     poly('#1b3373',[67,12,74,6,79,20]);
+     line(bright,70,13,78,21,2);
+     if(paired){
+       poly(grad(-27,62,'#fffad2','#ffe383','#ff9525','#8d3e15'),[86,-27,90,-9,86,6,96,34,85,27,79,10,83,-2],'#072142',1.8);
+       line(white,86,-22,85,-2,1.35);line('#fff2a3',84,10,92,28,1.8);
+       if(!low)poly(grad(25,41,bright,bright+'00'),[88,26,94,31,102,66]);
+     }
+     c.restore();
+   }
+   c.restore();
+ }
+ if(g.shield){oval('#c189ff27',x,y,size*90,size*69,'#efbdff',3*U)}
+ if(g.freeze>0)for(let k=0;k<9;k++){const [i,j]=pos(k*.22-.88,.48);line('#bcffff9a',i,j-9*U,i,j+9*U,2*U);line(white,i-5*U,j,i+5*U,j,U)}
  if(g.safe>.04){
    const a=size*82,b=size*61;oval('#99eaff27',x,y,a,b,'#a8ffffda',1.55*U);
    if(!low)for(let j=0;j<3;j++){
@@ -393,6 +426,16 @@ function drone(e,g){
  if(!preview){
    oval('#ffcd10',x,y,5.2*U,5.2*U,'#421531',2.3*U);oval('#ffff75',x,y,3.3*U,3.3*U);
  }
+ for(const a of g.arcs){
+   c.save();c.globalAlpha=a.life/.17;
+   let [u,v]=pos(a.x,a.z);
+   for(let i=1;i<=6;i++){
+     const [X,Y]=pos(a.x+(a.X-a.x)*i/6,a.z+(a.Z-a.z)*i/6);
+     const yy=Y+(g.trait===3&&i!==6?(i%2?7:-7)*U:0);
+     line(model.aura,u,v,X,yy,6*U);line(white,u,v,X,yy,2*U);u=X;v=yy;
+   }
+   c.restore();
+ }
  for(const e of g.impacts)impact(e);
  for(const e of g.bursts)explosion(e);
  if(g.pulseFlash>0){
@@ -413,6 +456,10 @@ function drone(e,g){
   Art.impact(c,x,y,78*size,hit,'flight',low);
  }
  for(const h of g.hazards)if(h.t>0)countdown(h);
+ if(!preview&&g.level.plan.stage<=3&&g.hazards.some(h=>!h.done&&Math.abs(g.x-h.x)<=h.r)){
+   const safe=[-.77,0,.77].filter(a=>g.hazards.every(h=>h.done||Math.abs(a-h.x)>h.r+.04)).sort((a,b)=>Math.abs(a-g.x)-Math.abs(b-g.x))[0];
+   if(safe!=null){const [X,Y]=pos(safe,.1);label(safe>g.x?'→':'←',X,Y,36*Math.max(.8,U),'#a0ffcb')}
+ }
  if(g.phase==='question'||g.phase==='feedback'){c.fillStyle='#01194059';c.fillRect(0,0,W,H)}
  c.restore();
 }

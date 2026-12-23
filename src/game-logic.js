@@ -96,8 +96,8 @@
     return {...Stages.initialize(level),level,tempo,phase:'running',elapsedMs:0,penalty:0,energy:0,hits:0,correct:0,combo:0,
       quizPoints:0,gate:0,attempts:[],events:[],early:false};
   }
-  function start(level,tempo=1,pace=1.25){
-    return {...round(level,tempo),pace,z:0,playerX:0,laneTarget:1,fromX:0,turn:TURN_SECONDS,lean:0,step:0,actionTime:0,dodge:null,graze:0,contact:null,
+  function start(level,tempo=1,pace=1.25,trait=-1){
+    return {...round(level,tempo),pace,trait,shield:0,magnet:0,ice:0,dodges:0,blocks:0,z:0,playerX:0,laneTarget:1,fromX:0,turn:TURN_SECONDS,lean:0,step:0,actionTime:0,dodge:null,graze:0,contact:null,
       chips:0,invulnerable:0,boost:0,rush:0,pulse:0,quick:0,pickup:0,stun:0,
       ob:0,coin:0,taken:new Set(),trail:[[0,0,0]],nextSample:120};
   }
@@ -117,6 +117,7 @@
     s.boost+=seconds;s.pulse=1;
     if(quick)s.quick=s.boost;
   }
+  function sprintTime(s,combo){return [2.6,3.1,3.6][Math.min(2,combo-1)]+(s.trait===0&&combo>=2?.6:0)}
   function boost(s){if(s.phase==='running'&&s.energy>=20){s.energy-=20;sprint(s,2,false);s.events.push('boost');return true}return false}
   function time(s){return Math.max(0,Math.round(s.elapsedMs)+s.penalty)}
   function enterQuiz(s){s.phase='question';s.quizLimit=s.level.plan.seconds;s.left=s.quizLimit||Infinity;s.askMs=s.elapsedMs;s.removed=[];s.events.push('gate')}
@@ -146,7 +147,13 @@
     if(ok){
       points=Math.round((100+Math.min(s.combo,2)*25)*(s.quizLimit?.6+.4*s.left/s.quizLimit:1));
       s.combo++;s.correct++;s.penalty-=1000;s.quizPoints+=points;
-      if(!s.flight&&!s.dive){seconds=[2.6,3.1,3.6][Math.min(2,s.combo-1)];sprint(s,seconds,quick)}
+      if(!s.flight&&!s.dive){
+        seconds=+sprintTime(s,s.combo).toFixed(1);sprint(s,seconds,quick);
+        if(s.trait===1&&s.combo%2===0)s.shield=1;
+        if(s.trait===2)s.magnet=3;
+        if(s.trait===3)s.energy=Math.min(60,s.energy+5);
+        if(s.trait===4){s.ice=2;s.invulnerable=Math.max(s.invulnerable,2)}
+      }
     }else if(reason!=='skip'){s.penalty+=2000;s.combo=0}
     // 累计蓄能与连对分开。答错只中断连对，三次命中一定能得到奖励。
     const surge=ok&&s.correct%3===0,streakBonus=ok&&s.combo%5===0,rewards=[];
@@ -204,7 +211,7 @@
       return;
     }
     const l=s.level;
-    s.actionTime+=dt;s.graze=Math.max(0,s.graze-dt);
+    s.ice=Math.max(0,s.ice-dt);s.magnet=Math.max(0,s.magnet-dt);s.actionTime+=dt;s.graze=Math.max(0,s.graze-dt);
     s.turn=Math.min(TURN_SECONDS,s.turn+dt);const t=s.turn/TURN_SECONDS;
     s.playerX=s.fromX+(lanes[s.laneTarget]-s.fromX)*t*t*(3-2*t);
     s.lean=t<1?Math.sign(lanes[s.laneTarget]-s.fromX)*(.38+.62*Math.sin(Math.PI*t)):s.lean*Math.exp(-dt*12);
@@ -218,7 +225,7 @@
     const ahead=l.gates[s.gate]?.z??l.finishZ;
     s.z=Math.min(ahead,s.z+distance);
     while(s.coin<l.chips.length&&l.chips[s.coin].z<=s.z){
-      const i=s.coin++;if(l.chips[i].lane===s.laneTarget){s.taken.add(i);Stages.credit(s,'chips');s.pickup=1;s.chips++;s.energy=Math.min(60,s.energy+1);s.events.push('coin')}
+      const i=s.coin++;if(Math.abs(l.chips[i].lane-s.laneTarget)<=(s.magnet?1:0)){s.taken.add(i);Stages.credit(s,'chips');s.pickup=1;s.chips++;s.energy=Math.min(60,s.energy+1);s.events.push('coin')}
     }
     while(s.ob<l.obstacles.length&&l.obstacles[s.ob].z<=s.z){
       const o=l.obstacles[s.ob++];
@@ -227,8 +234,11 @@
       if(blocked){
         const side=Math.sign(s.playerX-lanes[s.laneTarget])||Math.sign(1-s.laneTarget)||(s.ob%2?1:-1);
         s.contact={row:o,lane:s.laneTarget,side,at:s.actionTime};
-        if(!s.invulnerable){s.penalty+=1800;s.hits++;s.invulnerable=1.05;s.stun=.43;s.events.push('hit')}
+        if(s.ice>0){s.blocks++;s.events.push('guard')}
+        else if(!s.invulnerable&&s.shield){s.shield=0;s.blocks++;s.invulnerable=1.05;s.events.push('guard')}
+        else if(!s.invulnerable){s.penalty+=1800;s.hits++;s.invulnerable=1.05;s.stun=.43;s.events.push('hit')}
       }else if(s.dodge?.row===o&&!s.invulnerable){
+        s.dodges++;if(s.trait===5){sprint(s,1,false);s.events.push('slipstream')}
         s.graze=.23;s.grazeSide=s.dodge.side;s.events.push('graze');
       }
       s.dodge=null;
@@ -245,8 +255,8 @@
     const points=s.quizPoints+10*s.chips+bonus;
     const grade=s.early?'—':ratio===1&&n===s.level.gates.length&&ms<=sLimitMs(n)?'S':ratio>=.5&&ms<=75000+(n-2)*17000?'A':s.correct>=1||s.chips>=10?'B':'C';
     const badges=[];
-    if(!s.early){if(ratio===1&&n===s.level.gates.length)badges.push('全对通关');if(!s.hits)badges.push('零碰撞');if(s.chips>=s.level.chips.length*.8)badges.push('碎片达人')}
-    return {...Stages.summary(s),n,correct:s.correct,ms,grade,points,ratio,bonus,badges,hits:s.hits,chips:s.chips,early:s.early};
+    if(!s.early){if(ratio===1&&n===s.level.gates.length)badges.push('全对通关');if(!s.hits&&!s.blocks)badges.push('零碰撞');if(s.dodges>=3)badges.push('贴浪高手');if(s.chips>=s.level.chips.length*.8)badges.push('碎片达人')}
+    return {...Stages.summary(s),trait:s.trait,dodges:s.dodges,blocks:s.blocks,n,correct:s.correct,ms,grade,points,ratio,bonus,badges,hits:s.hits,chips:s.chips,early:s.early};
   }
   // 轨迹记录时间和两个连续量。跑酷为里程与横坐标，飞行为横坐标与倾角，下潜为横坐标与朝向。
   function sampleAt(trail,t){
@@ -258,5 +268,5 @@
   function ghostAt(trail,t){
     const p=sampleAt(trail,t);return p&&{z:p[0],x:p[1]};
   }
-  return {QUICK_SECONDS,TURN_SECONDS,strideRate,travel,sLimitMs,Stages,packs,lanes,hazards,makeLevel,round,start,move,boost,enterQuiz,checkpoint,restoreGate,tickQuiz,answer,exclude,tick,result,time,finish,sampleAt,ghostAt};
+  return {sprintTime,QUICK_SECONDS,TURN_SECONDS,strideRate,travel,sLimitMs,Stages,packs,lanes,hazards,makeLevel,round,start,move,boost,enterQuiz,checkpoint,restoreGate,tickQuiz,answer,exclude,tick,result,time,finish,sampleAt,ghostAt};
 });

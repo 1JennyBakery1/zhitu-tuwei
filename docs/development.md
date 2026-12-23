@@ -18,9 +18,13 @@ npm run build
 
 修改源码后，请重新构建并断网打开生成的 HTML，检查三种玩法和题库导入。提交改动时请附上测试结果，涉及计分或答题规则的改动请在 `tests/` 中补充对应的测试。
 
-维护者准备新版本时，请参阅[发布规范](../RELEASING.md)和[本版说明](releases/v1.2.0.md)。
+维护者准备新版本时，请参阅[发布规范](../RELEASING.md)和[本版说明](releases/v1.3.0.md)。
+
+`tools/route/` 下的 `visual.cjs`、`play.cjs`、`fresh.cjs` 和 `measure.cjs` 使用同一套浏览器依赖，依次检查场景画面、预选和确认、首次使用、六种窗口尺寸下的示例题排版。`long-options.cjs` 通过 CSV 导入长选项，检查中英文换行、分屏提交、课堂点名、滚动和触控。运行前请重新构建离线版。截图位于 `outputs/qa/`。
 
 ## 项目文件与素材
+
+- `src/route-quiz.js` 和 `src/route-quiz.css` 负责跑道与航道选项、预选投影和题目适配。`src/glass.css` 提供面板和题卡样式。确认、点击和数字键共用 `answerNow`，由 `ClassPlay` 统一登记作答。线上更新过的脚本和样式在 `index.html` 带版本参数，单文件构建会去掉参数并内嵌内容。跑酷与飞行的影子键增加 `route1`、特性编号，飞行再区分场景。
 
 - `src/courses.js` 与 `src/game-logic.js` 提供各示例题库的前 4 题，`src/extra-questions.js` 每套再补 12 题。`src/stages.js` 负责选题、阶段目标、时长预估与双人分配。
 - `src/dive.js` 按每题 100 米安排金贝、水母和声呐目标，共用 `Run` 的答题、计时和题单规则。`src/dive-renderer.js` 复用 `Art` 绘制潜艇与海域，`src/dive-audio.js` 在本机合成声呐和鲸歌。三层海域、六艘潜艇与鲸群图像在构建时内嵌，首次打开下潜画面时加载。
